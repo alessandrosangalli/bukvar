@@ -43,6 +43,15 @@ def fnv1a(s: str) -> int:
     return h
 
 
+def fix_pt(en: str, pt: str | None) -> str | None:
+    """O Argos traduz o "to" do infinitivo inglês como "para" ("to seem" → "para parecer")."""
+    if not pt:
+        return None
+    if en.lower().startswith("to "):
+        pt = re.sub(r"(^|[,;]\s*)para (?=\w)", r"\1", pt)
+    return pt
+
+
 def clean(g: str) -> str:
     return re.sub(r"\s+", " ", g).strip()
 
@@ -92,7 +101,7 @@ def main() -> None:
         out_senses = []
         for s in senses[:MAX_SENSES]:
             en = clean(s["gloss"])
-            pt = gl.get(en)
+            pt = fix_pt(en, gl.get(en))
             if en not in gl:
                 missing_pt += 1
             out_senses.append([en, pt])
@@ -107,8 +116,17 @@ def main() -> None:
     # (chave da forma, chave do lema) → {tônica, conjuntos de etiquetas}
     forms: dict[tuple[str, str], dict] = {}
 
+    CASES = {"nominative", "genitive", "dative", "accusative", "instrumental", "prepositional",
+             "vocative", "partitive", "locative"}
+
     def add(fk: str, lk: str, stressed: str, tags: str) -> None:
-        tags = ",".join(t for t in tags.split(",") if t and t not in DROP_TAGS)
+        if re.search(r"[a-z]", lk):  # lema com sobra do Wiktionary (ex.: "стать pf")
+            return
+        ts = [t for t in tags.split(",") if t and t not in DROP_TAGS]
+        # linhas-resumo das tabelas juntam vários casos e números: não informam nada
+        if len(CASES.intersection(ts)) >= 3 or {"singular", "plural"} <= set(ts):
+            ts = []
+        tags = ",".join(ts)
         f = forms.setdefault((fk, lk), {"s": stressed, "t": []})
         # prefere a grafia com acento tônico
         if "́" not in f["s"] and "́" in stressed:
