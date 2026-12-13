@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor de russo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="lib">
+  <h1>Leitor de russo</h1>
+  <p class="sub">Seus livros em PDF, do jeito que são, com palavras clicáveis. Tudo roda no seu computador.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" accept="application/pdf" id="file" hidden>
+    Arraste um PDF aqui ou <u>clique para escolher</u>
+  </label>
+  <div class="books" id="books"></div>
+
+  <div class="review-cta" id="reviewCta"></div>
+
+  <h2>Vocabulário salvo <a href="/api/words/anki.csv"><button>Exportar para Anki (CSV)</button></a></h2>
+  <form class="addword" id="addForm">
+    <input id="addWord" class="ru" placeholder="Nova palavra em russo (ex.: книга)" required>
+    <input id="addMeaning" placeholder="Significado (opcional — o dicionário preenche)">
+    <input id="addSentence" class="ru" placeholder="Frase de exemplo (opcional)">
+    <button class="primary" id="addBtn">+ Adicionar</button>
+  </form>
+  <div class="wtools">
+    <input id="search" type="search" placeholder="Buscar no vocabulário (russo ou português)…">
+    <span id="wcount" class="muted"></span>
+    <button id="delSel" hidden>Excluir selecionadas</button>
+  </div>
+  <div id="words"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => (s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+async function loadBooks(){
+  const books = await (await fetch('/api/books')).json();
+  $('#books').innerHTML = books.length ? books.map(b => `
+    <div class="book">
+      <div class="t"><b class="ru">${esc(b.title)}</b><span>Parou na página ${b.page}</span></div>
+      <a class="open" href="reader.html?id=${b.id}"><button class="primary">Ler</button></a>
+      <button class="icon" title="Remover livro" data-del="${b.id}">✕</button>
+    </div>`).join('') : '<p class="empty">Nenhum livro ainda.</p>';
+}
+let allWords = [];
+const plain = s => (s || '').replace(/[\u0301\u0300]/g, '').toLowerCase().replace(/ё/g, 'е');
+async function loadWords(){
+  allWords = await (await fetch('/api/words')).json();
+  renderWords();
+}
+function renderWords(){
+  const q = plain($('#search').value.trim());
+  const words = q ? allWords.filter(w => [w.lemma, w.form, w.stressed, w.meaning, w.sentence, w.sentence_pt].some(f => plain(f).includes(q))) : allWords;
+  $('#wcount').textContent = q ? `${words.length} de ${allWords.length}` : `${allWords.length} palavras`;
+  $('#words').innerHTML = words.length ? `<table class="words"><tr><th><input type="checkbox" id="selAll" title="Selecionar todas"></th><th>Palavra</th><th>Significado</th><th>Frase</th><th>Próxima</th><th></th></tr>${
+    words.map(w => `<tr data-id="${w.id}"><td><input type="checkbox" class="sel" value="${w.id}"></td>
+      <td class="ru"><b>${esc(w.stressed || w.lemma)}</b><br><small>${esc(w.form)}</small></td>
+      <td class="editable" data-field="meaning" title="Clique para editar">${esc(w.meaning) || '<i class="empty">—</i>'}</td>
+      <td class="editable ru" data-field="sentence" title="Clique para editar">${esc(w.sentence) || '<i class="empty">—</i>'}<br><small>${esc(w.sentence_pt)}</small></td>
+      <td class="st">${status(w)}</td>
+      <td><button class="icon" data-delw="${w.id}" title="Excluir">✕</button></td></tr>`).join('')}</table>`
+    : `<p class="empty">${allWords.length ? 'Nada encontrado.' : 'Clique em ★ Salvar no leitor, ou adicione uma palavra acima.'}</p>`;
+  updateSel();
+}
+function updateSel(){
+  const n = document.querySelectorAll('.sel:checked').length;
+  $('#delSel').hidden = !n;
+  $('#delSel').textContent = `Excluir selecionadas (${n})`;
+}
+function editCell(td){
+  if (td.querySelector('textarea')) return;
+  const w = allWords.find(x => x.id == td.closest('tr').dataset.id);
+  const field = td.dataset.field;
+  td.innerHTML = `<textarea rows="3" class="${field === 'sentence' ? 'ru' : ''}">${esc(w[field])}</textarea>
+    <div class="row"><button class="primary small" data-ok>Salvar</button><button class="small" data-cancel>Cancelar</button></div>
+    ${field === 'sentence' ? '<div class="note">a tradução da frase é refeita ao salvar</div>' : ''}`;
+  const ta = td.querySelector('textarea'); ta.focus();
+  const save = async () => {
+    td.innerHTML = '<span class="loading">Salvando…</span>';
+    const r = await (await fetch('/api/words/' + w.id, {method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({[field]: ta.value.trim()})})).json();
+    Object.assign(w, r); renderWords(); toast('Salvo');
+  };
+  td.querySelector('[data-ok]').onclick = e => { e.stopPropagation(); save(); };
+  td.querySelector('[data-cancel]').onclick = e => { e.stopPropagation(); renderWords(); };
+  ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); if (e.key === 'Escape') renderWords(); };
+}
+$('#search').oninput = renderWords;
+$('#addForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('#addBtn'); btn.disabled = true; btn.textContent = 'Consultando…';
+  try {
+    const r = await fetch('/api/words/quick', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({word: $('#addWord').value, meaning: $('#addMeaning').value, sentence: $('#addSentence').value})});
+    const d = await r.json();
+    if (!r.ok) toast(d.detail || 'Erro');
+    else {
+      toast(d.duplicate ? `“${d.lemma}” já estava no vocabulário` : `“${d.lemma}” adicionada 🃏`);
+      $('#addForm').reset(); $('#addWord').focus();
+      loadWords(); loadReview();
+    }
+  } finally { btn.disabled = false; btn.textContent = '+ Adicionar'; }
+};
+$('#delSel').onclick = async () => {
+  const ids = [...document.querySelectorAll('.sel:checked')].map(c => +c.value);
+  if (!ids.length || !confirm(`Excluir ${ids.length} palavra(s) e os flashcards delas?`)) return;
+  await fetch('/api/words/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids})});
+  toast(`${ids.length} excluída(s)`); loadWords(); loadReview();
+};
+document.addEventListener('change', e => {
+  if (e.target.id === 'selAll') document.querySelectorAll('.sel').forEach(c => c.checked = e.target.checked);
+  if (e.target.matches('.sel, #selAll')) updateSel();
+});
+document.addEventListener('click', e => {
+  const td = e.target.closest('td.editable');
+  if (td && !e.target.closest('button, textarea')) editCell(td);
+});
+function status(w){
+  if (!w.state || w.state === 'new') return '<span class="c-new">nova</span>';
+  const s = w.due - Date.now()/1000;
+  if (s <= 0) return '<span class="c-rev">hoje</span>';
+  if (w.state !== 'review') return '<span class="c-learn">aprendendo</span>';
+  const d = Math.ceil(s / 86400);
+  return d < 31 ? `em ${d} d` : d < 365 ? `em ${Math.round(d/30)} m` : `em ${(d/365).toFixed(1)} a`;
+}
+async function loadReview(){
+  const lim = localStorage.getItem('newLimit') ?? 20;
+  const r = await (await fetch('/api/review/next?new_limit=' + lim)).json();
+  const c = r.counts, total = c.new + c.learn + c.review;
+  $('#reviewCta').innerHTML = `<div style="font-size:30px">🃏</div>
+    <div class="t"><b>Flashcards</b><span>${total
+      ? `Para hoje: <b class="c-new">${c.new}</b> novas · <b class="c-learn">${c.learn}</b> aprendendo · <b class="c-rev">${c.review}</b> para revisar`
+      : (c.done_today ? `Tudo em dia — ${c.done_today} revisões hoje.` : 'Nada para revisar agora.')}</span></div>
+    <a href="review.html"><button class="${total ? 'primary' : ''}">Revisar</button></a>`;
+}
+async function upload(file){
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  toast('Enviando…');
+  const r = await fetch('/api/books', {method:'POST', body: fd});
+  if (!r.ok) return toast('Erro: ' + (await r.json()).detail);
+  const b = await r.json();
+  location.href = 'reader.html?id=' + b.id;
+}
+$('#file').onchange = e => upload(e.target.files[0]);
+const drop = $('#drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files[0]); };
+document.addEventListener('click', async e => {
+  const d = e.target.dataset;
+  if (d.del && confirm('Remover este livro da biblioteca? (o arquivo PDF copiado aqui será apagado)')) {
+    await fetch('/api/books/' + d.del, {method:'DELETE'}); loadBooks();
+  }
+  if (d.delw) {
+    const w = allWords.find(x => x.id == d.delw);
+    if (!confirm(`Excluir “${w?.lemma}” e o flashcard dela?`)) return;
+    await fetch('/api/words/' + d.delw, {method:'DELETE'}); loadWords(); loadReview();
+  }
+});
+loadBooks(); loadWords(); loadReview();
+</script>
+</body>
+</html>

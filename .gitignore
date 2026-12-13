@@ -1,0 +1,19 @@
+node_modules
+dist
+dev-dist
+coverage
+.env
+.env.local
+*.local
+*.tsbuildinfo
+.DS_Store
+# gerados
+public/dict
+public/pdfjs
+dict-out
+# leitor antigo (Python): dados pessoais, modelos e livros ficam fora do git
+.venv
+data/
+books/
+__pycache__
+.claude/settings.local.json

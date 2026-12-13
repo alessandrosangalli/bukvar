@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão — Leitor de russo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="review">
+  <header class="topbar">
+    <a href="index.html"><button class="icon" title="Biblioteca">←</button></a>
+    <div class="title">Revisão</div>
+    <div class="counts" id="counts" title="novas · aprendendo · para revisar"></div>
+    <div class="group">
+      <select id="voice" title="Voz"></select>
+      <label><input type="checkbox" id="slow"> lento</label>
+      <label title="Tocar a palavra ao mostrar o cartão"><input type="checkbox" id="auto"> áudio automático</label>
+      <label title="Quantas palavras novas por dia">novas/dia <input type="number" id="newLimit" min="0" max="999"></label>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="card" id="card"><p class="loading">Carregando…</p></div>
+    <div class="answer" id="answer"></div>
+    <div class="tools">
+      <button class="small" id="undo" title="Desfazer a última resposta (Ctrl+Z)">↶ Desfazer</button>
+      <button class="small" id="reset" title="Voltar o cartão para novo">Recomeçar cartão</button>
+      <button class="small" id="del" title="Apagar este cartão do vocabulário">Excluir cartão</button>
+    </div>
+    <p class="keys"><kbd>Espaço</kbd> mostra a resposta · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> respondem · <kbd>R</kbd> ouve de novo · <kbd>Ctrl+Z</kbd> desfaz</p>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const enc = encodeURIComponent;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2200); }
+
+let card = null, shown = false, audio = null;
+
+// ---------------------------------------------------------------- opções
+$('#newLimit').value = localStorage.getItem('newLimit') ?? 20;
+$('#newLimit').onchange = () => { localStorage.setItem('newLimit', $('#newLimit').value); next(); };
+$('#auto').checked = localStorage.getItem('autoAudio') !== '0';
+$('#auto').onchange = () => localStorage.setItem('autoAudio', $('#auto').checked ? '1' : '0');
+$('#slow').checked = localStorage.getItem('slow') === '1';
+$('#slow').onchange = () => localStorage.setItem('slow', $('#slow').checked ? '1' : '0');
+
+async function initVoices(){
+  const voices = await (await fetch('/api/voices')).json();
+  const names = { irina: 'Irina (fem.)', dmitri: 'Dmitri (masc.)', denis: 'Denis (masc.)', ruslan: 'Ruslan (masc.)' };
+  $('#voice').innerHTML = voices.map(v => `<option value="${v}">${names[v.split('-')[1]] || v}</option>`).join('');
+  $('#voice').value = localStorage.getItem('voice') || voices[0];
+  $('#voice').onchange = () => localStorage.setItem('voice', $('#voice').value);
+}
+
+function say(text){
+  if (!text) return;
+  if (audio) audio.pause();
+  audio = new Audio(`/api/tts?text=${enc(text)}&voice=${enc($('#voice').value)}&slow=${$('#slow').checked}`);
+  audio.play().catch(() => {});
+}
+const sayBtn = (text, label='🔊') => `<button class="icon" data-say="${esc(text)}" title="Ouvir">${label}</button>`;
+const plain = s => (s || '').replace(/[́̀]/g, '');
+
+// Marca a palavra estudada dentro da frase.
+function markSentence(sentence, form){
+  const s = esc(sentence || '');
+  if (!form) return s;
+  const re = new RegExp(`(^|[^\\p{L}])(${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\p{L}])`, 'iu');
+  return s.replace(re, '$1<mark>$2</mark>');
+}
+
+// ---------------------------------------------------------------- fila
+async function next(){
+  const r = await (await fetch('/api/review/next?new_limit=' + (+$('#newLimit').value || 0))).json();
+  const c = r.counts;
+  $('#counts').innerHTML = `<span class="c-new">${c.new}</span> · <span class="c-learn">${c.learn}</span> · <span class="c-rev">${c.review}</span>`;
+  card = r.card; shown = false;
+  $('#answer').innerHTML = '';
+  $('.tools').style.visibility = card ? 'visible' : 'hidden';
+  if (!card) return done(r);
+  const tag = { new: 'nova', learning: 'aprendendo', relearning: 'reaprendendo', review: 'revisão' }[card.state];
+  $('#card').innerHTML = `
+    <div class="tag tag-${card.state}">${tag}</div>
+    <div class="front">
+      <div class="big ru">${esc(card.stressed || card.lemma)} ${sayBtn(plain(card.stressed || card.lemma))}</div>
+      ${card.sentence ? `<div class="ctx ru">${markSentence(card.sentence, card.form)} ${sayBtn(card.sentence, '🔊 frase')}</div>` : ''}
+    </div>
+    <div class="back" hidden></div>
+    <button class="primary show" id="showBtn">Mostrar resposta <kbd>Espaço</kbd></button>`;
+  $('#showBtn').onclick = show;
+  if ($('#auto').checked) say(plain(card.stressed || card.lemma));
+}
+
+function done(r){
+  const c = r.counts;
+  let msg;
+  if (!c.new_total && !r.next_due) msg = 'Você ainda não tem cartões. No leitor, clique numa palavra e use <b>★ Salvar</b>: ela vira um flashcard aqui.';
+  else {
+    msg = `<b>Tudo em dia!</b> Você fez ${c.done_today} revisões hoje.`;
+    if (r.next_due) {
+      const d = new Date(r.next_due * 1000);
+      msg += `<br>Próximo cartão: ${d.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})}`
+        + (r.next_due - Date.now()/1000 < 86400 ? ` às ${d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}` : '') + '.';
+    }
+    if (c.new_total) msg += `<br>Há ${c.new_total} palavras novas esperando. Para estudar mais hoje, aumente <i>novas/dia</i> lá em cima.`;
+  }
+  $('#card').innerHTML = `<div class="done"><div class="emoji">🎉</div><p>${msg}</p><a href="index.html"><button>Voltar à biblioteca</button></a></div>`;
+}
+
+function show(){
+  if (!card || shown) return;
+  shown = true;
+  $('#showBtn').remove();
+  const meaning = card.meaning_mine || card.meaning;
+  const sentPt = card.sentence_mine || card.sentence_pt;
+  const lemmaLine = card.form && plain(card.form).toLowerCase() !== plain(card.lemma).toLowerCase()
+    ? `<div class="note">no texto: <span class="ru">${esc(card.form)}</span> · dicionário: <span class="ru">${esc(card.lemma)}</span></div>` : '';
+  const back = $('.back');
+  back.hidden = false;
+  back.innerHTML = `
+    <div class="meaning">${esc(meaning) || '<i class="empty">sem significado salvo</i>'}${card.meaning_mine ? ' <span class="badge-s">sua</span>' : ''}</div>
+    ${lemmaLine}
+    ${sentPt ? `<div class="translation">${esc(sentPt)}${card.sentence_mine ? ' <span class="badge-s">sua</span>' : ''}</div>` : ''}
+    ${card.book_id ? `<div class="note"><a href="reader.html?id=${enc(card.book_id)}&page=${card.page || 1}">Ver no livro, página ${card.page || '?'}</a></div>` : ''}`;
+  const p = card.preview;
+  $('#answer').innerHTML = [[1,'De novo','again'],[2,'Difícil','hard'],[3,'Bom','good'],[4,'Fácil','easy']]
+    .map(([g, l, cls]) => `<button class="grade ${cls}" data-grade="${g}"><small>${p[g]}</small>${l}<kbd>${g}</kbd></button>`).join('');
+}
+
+async function answer(g){
+  if (!card || !shown) return;
+  const id = card.id; card = null;
+  await fetch(`/api/review/${id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({grade: g})});
+  next();
+}
+
+// ---------------------------------------------------------------- eventos
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.say) say(b.dataset.say);
+  if (b.dataset.grade) answer(+b.dataset.grade);
+});
+$('#undo').onclick = async () => {
+  const r = await fetch('/api/review/undo', {method:'POST'});
+  toast(r.ok ? 'Resposta desfeita' : 'Nada para desfazer');
+  next();
+};
+$('#reset').onclick = async () => {
+  if (!card) return;
+  await fetch(`/api/words/${card.id}/reset`, {method:'POST'}); toast('Cartão recomeçado'); next();
+};
+$('#del').onclick = async () => {
+  if (!card || !confirm(`Excluir “${card.lemma}” do vocabulário?`)) return;
+  await fetch(`/api/words/${card.id}`, {method:'DELETE'}); toast('Cartão excluído'); next();
+};
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('#undo').click(); return; }
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); shown ? answer(3) : show(); }
+  else if (['1','2','3','4'].includes(e.key)) answer(+e.key);
+  else if (e.key.toLowerCase() === 'r' && card) say(plain(card.stressed || card.lemma));
+});
+
+initVoices().then(next);
+</script>
+</body>
+</html>

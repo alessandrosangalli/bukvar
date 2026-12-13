@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor de russo</title>
+<link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="reader">
+  <header class="topbar">
+    <a href="index.html"><button class="icon" title="Biblioteca">←</button></a>
+    <div class="title ru" id="title">…</div>
+    <div class="group">
+      <button class="icon" id="prev" title="Página anterior">‹</button>
+      <input type="number" id="pageInput" min="1" value="1"> <span id="pageCount">/ –</span>
+      <button class="icon" id="next" title="Próxima página">›</button>
+    </div>
+    <div class="group">
+      <button class="icon" id="zoomOut" title="Diminuir">−</button>
+      <button class="icon" id="zoomIn" title="Aumentar">+</button>
+    </div>
+    <div class="group">
+      <select id="voice" title="Voz"></select>
+      <label><input type="checkbox" id="slow"> lento</label>
+    </div>
+    <a href="review.html" title="Revisar flashcards"><button class="icon" id="reviewBtn">🃏</button></a>
+    <button class="icon" id="togglePanel" title="Mostrar/ocultar painel">☰</button>
+  </header>
+  <div class="main" id="main">
+    <div id="viewer"></div>
+    <aside class="panel" id="panel">
+      <div class="hint">
+        <p><b>Clique numa palavra</b> para ver a forma de dicionário, a gramática, a sílaba tônica, o significado e ouvir a pronúncia.</p>
+        <p><b>Selecione um trecho</b> com o mouse para traduzir e ouvir.</p>
+        <p><kbd>Esc</kbd> limpa o destaque · <kbd>←</kbd> <kbd>→</kbd> trocam de página.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="reader.js"></script>
+</body>
+</html>
