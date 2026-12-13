@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+// casos gerados pelo servidor Python no fuso America/Sao_Paulo (package.json fixa TZ nos testes)
 import cases from './__fixtures__/srs_python.json'
 import { dayStart, fmtWait, newSrs, preview, schedule, type Grade, type Srs } from './srs'
 
