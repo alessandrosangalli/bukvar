@@ -227,9 +227,11 @@ Cada etapa é usável sozinha.
    no menu. O app traduz sozinho as frases que chegam sem tradução (`fillSentenceTranslations`, depois de importar
    ou sincronizar). Testado no KOReader de verdade (`spec/e2e-save.sh`) e o arquivo gravado é testado no app
    (`src/lib/koreader.test.ts`).
-3. **Revisão no Kindle.** Fila (`src/lib/queue.ts`: `counts`, `nextCard`, `withMemory`, ~60 linhas) e uma tela por
-   cartão com os quatro botões e o tempo de cada um (`preview`). O agendador já está pronto (`bukvar_srs.lua`).
-   Grava `Review` como o app, para o desfazer e a contagem do dia baterem. *2–3 dias.*
+3. **Revisão no Kindle — feito.** `bukvar_queue.lua` porta a fila de `src/lib/queue.ts` (contagens, próximo cartão,
+   limite de novas, memória de cartões antigos) e o `answer`/`undo` do app; comparada com o app em 40 baralhos
+   aleatórios (`tools/gen_koreader_queue_ref.mjs`). A tela (`bukvar_review.lua`) mostra um cartão por vez, os quatro
+   botões com o tempo de cada um e *Desfazer*; menu *Revisar flashcards*, *Palavras novas por dia* e a ação
+   *Bukvar: revisar flashcards* para gestos. Testada no KOReader de verdade (`spec/e2e-review.sh`).
 4. **Drive — adiado (decisão de 14/12/2026).** A revisão vai ser só no Kindle, então o baralho do Kindle fica
    independente do celular. Se um dia precisar, o plano da seção 5 continua valendo (o formato já é o mesmo); até
    lá, levar palavras ao celular é copiar o `bukvar.json` pelo USB e importar no app.
