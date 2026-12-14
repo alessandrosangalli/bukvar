@@ -5,7 +5,8 @@
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { useEffect, useRef, useState } from 'react'
-import { buildModel, caretAt, cleanSelection, indexFor, sentenceAround, wordAt, type Sentence, type TextModel } from '../lib/pdfText'
+import { buildModel, caretAt, cleanSelection, indexFor, sentenceAround, sentenceSpan, snapStart, wordAt, type Sentence, type TextModel } from '../lib/pdfText'
+import { createPicker, hitIndex } from '../lib/picker'
 import { back, go } from '../router'
 import { getSlow, listVoices, setSlow, setVoice, getVoice, type Voice } from '../services/speech'
 import { patchBook, useStore } from '../store'
@@ -76,6 +77,8 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
     let zoom = book.zoom || 1
     let gen = 0
     let cur = 1
+    // toque/caneta: seleção própria (frase com toque longo, alças por palavra)
+    const picker = createPicker((sel) => setSelPop(sel))
 
     const scale = () => ((viewer.clientWidth - (viewer.clientWidth > 760 ? 48 : 12)) / base.w) * zoom
 
@@ -131,6 +134,7 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
       p.task?.cancel()
       p.detachSel?.()
       p.detachSel = undefined
+      picker.forget(p)
       p.div.querySelectorAll('canvas, .textLayer').forEach((el) => el.remove())
       p.rendered = false
       p.rendering = false
@@ -190,6 +194,7 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
     const clear = () => {
       ;(window as unknown as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights?.delete('lookup')
       window.getSelection()?.removeAllRanges()
+      picker.clear()
     }
 
     const highlight = (model: TextModel, l: number, r: number) => {
@@ -212,6 +217,15 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
 
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0) return
+      if (suppressClick) {
+        suppressClick = false
+        return
+      }
+      // com uma frase escolhida, tocar fora dela só desfaz a escolha
+      if (picker.active()) {
+        picker.clear()
+        return
+      }
       const p = pageOf(e.target)
       if (!p?.model) return
       const sel = window.getSelection()
@@ -240,11 +254,53 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
       clearTimeout(selT)
       selT = setTimeout(() => {
         const sel = window.getSelection()
-        if (!sel || sel.isCollapsed || !viewer.contains(sel.anchorNode)) return setSelPop(null)
+        if (!sel || sel.isCollapsed || !viewer.contains(sel.anchorNode)) return picker.active() ? undefined : setSelPop(null)
         const text = cleanSelection(sel.toString())
         const p = pageOf(sel.anchorNode?.parentElement ?? null)
         setSelPop(text && /\s/.test(text) && p ? { text, page: p.n } : null)
       }, 250)
+    }
+
+    // Toque longo (dedo ou caneta) numa palavra escolhe a frase inteira.
+    let suppressClick = false
+    let press: { t: ReturnType<typeof setTimeout>; x: number; y: number } | null = null
+    const endPress = () => {
+      if (press) clearTimeout(press.t)
+      press = null
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      endPress()
+      suppressClick = false
+      if (e.pointerType === 'mouse' || !e.isPrimary) return
+      if ((e.target as HTMLElement).closest?.('.sel-handle')) return
+      const p = pageOf(e.target)
+      if (!p?.model) return
+      const { clientX: x, clientY: y } = e
+      press = {
+        x,
+        y,
+        t: setTimeout(() => {
+          press = null
+          if (!p.model) return
+          const pr = p.div.getBoundingClientRect()
+          const text = p.model.text
+          const idx = hitIndex(p, x - pr.left, y - pr.top)
+          if (idx < 0) return
+          const s = sentenceSpan(text, idx) ?? sentenceSpan(text, snapStart(text, idx, text.length))
+          if (!s) return
+          clear()
+          picker.set(p, s.l, s.r)
+          suppressClick = true
+          navigator.vibrate?.(15)
+        }, 450),
+      }
+    }
+    const onPointerMove = (e: PointerEvent) => {
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) endPress()
+    }
+    // sem o menu nativo de toque longo (copiar/compartilhar) em cima do texto
+    const onContextMenu = (e: Event) => {
+      if ((e as PointerEvent).pointerType !== 'mouse' && pageOf(e.target)) e.preventDefault()
     }
 
     const onResize = () => {
@@ -294,6 +350,11 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
     ctl.current = { goTo, zoomBy, clear }
     viewer.addEventListener('scroll', onScroll, { passive: true })
     viewer.addEventListener('click', onClick)
+    viewer.addEventListener('pointerdown', onPointerDown)
+    viewer.addEventListener('pointermove', onPointerMove, { passive: true })
+    viewer.addEventListener('pointerup', endPress)
+    viewer.addEventListener('pointercancel', endPress)
+    viewer.addEventListener('contextmenu', onContextMenu)
     document.addEventListener('selectionchange', onSelection)
     window.addEventListener('resize', onResize)
     return () => {
@@ -305,6 +366,12 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
       }
       viewer.removeEventListener('scroll', onScroll)
       viewer.removeEventListener('click', onClick)
+    viewer.removeEventListener('pointerdown', onPointerDown)
+    viewer.removeEventListener('pointermove', onPointerMove)
+    viewer.removeEventListener('pointerup', endPress)
+    viewer.removeEventListener('pointercancel', endPress)
+    viewer.removeEventListener('contextmenu', onContextMenu)
+    picker.clear()
       document.removeEventListener('selectionchange', onSelection)
       window.removeEventListener('resize', onResize)
       pages.forEach(unrender)

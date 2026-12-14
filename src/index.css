@@ -81,6 +81,17 @@ table.words th { color: var(--muted); font-weight: 500; font-size: 12px; text-tr
 .page .num { position: absolute; bottom: -15px; right: 0; font-size: 11px; color: #eee; }
 .textLayer ::selection { background: var(--sel-hl); }
 ::highlight(lookup) { background-color: var(--hl); color: transparent; }
+::highlight(pick) { background-color: var(--sel-hl); color: transparent; }
+/* Toque e caneta usam a seleção própria do leitor (toque longo = frase, alças por palavra). */
+@media (pointer: coarse) {
+  .textLayer, .textLayer * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+.sel-handle { position: absolute; z-index: 5; width: 36px; height: 36px; margin-left: -18px; touch-action: none; cursor: grab; }
+.sel-handle::before { content: ''; position: absolute; left: 17px; top: -4px; width: 2px; height: 10px; background: var(--accent); }
+.sel-handle::after {
+  content: ''; position: absolute; left: 9px; top: 4px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.35);
+}
 .textLayer span { cursor: pointer; }
 
 /* ---------------------------------------------------------------- painel */
