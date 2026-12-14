@@ -114,31 +114,3 @@ export const cleanSelection = (s: string) =>
 /** Divide em frases (o tradutor trabalha melhor frase por frase). */
 export const splitSentences = (s: string) =>
   s.split(/(?<=[.!?…])\s+(?=[«"(\[—–-]?\s*[A-ZА-ЯЁ0-9])/u).filter((p) => p.trim())
-
-/** A frase inteira em volta do caractere `idx`, como intervalo [l, r) no texto da página. */
-export const sentenceSpan = (text: string, idx: number) => {
-  const w = wordAt(text, idx)
-  if (!w) return null
-  const s = sentenceAround(text, w.l, w.r)
-  const l = w.l - s.wl
-  return { l, r: l + s.text.length }
-}
-
-/** Início da palavra em `idx` (ou da próxima), sem passar de `max`. Para a alça do começo. */
-export const snapStart = (text: string, idx: number, max: number) => {
-  let i = Math.max(0, Math.min(idx, max - 1))
-  while (i < max - 1 && !isW(text[i])) i++
-  const w = wordAt(text, i)
-  return w && w.l < max ? w.l : i
-}
-
-/** Fim da palavra em `idx` (ou da anterior), sem ficar antes de `min`. Para a alça do fim. */
-export const snapEnd = (text: string, idx: number, min: number) => {
-  let i = Math.min(text.length - 1, Math.max(idx, min))
-  while (i > min && !isW(text[i])) i--
-  const w = wordAt(text, i)
-  // inclui pontuação colada ao fim da palavra (vírgula, ponto, aspas)
-  let r = w && w.r > min ? w.r : i + 1
-  while (r < text.length && /[.,;:!?…»")\]]/.test(text[r]!)) r++
-  return r
-}
