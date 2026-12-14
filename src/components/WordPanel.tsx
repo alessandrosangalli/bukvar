@@ -91,6 +91,9 @@ export const WordPanel = ({ word, sentence, page, bookId }: { word: string; sent
   const head = r.stressed ?? word
   const lemmaStressed = mainEntry && mainEntry.lemma === mainLemma ? mainEntry.stressed : (a0?.stressed ?? mainLemma)
   const showLemma = !!a0 && key(lemmaStressed) !== key(head)
+  // pronúncia da forma clicada: a do Wiktionary quando ela é o próprio verbete (com a mesma tônica), senão a gerada
+  const headIpa =
+    (mainEntry?.ipa && mainEntry.stressed.toLowerCase() === head.toLowerCase() ? mainEntry.ipa : null) ?? r.ipa
   const pos = mainEntry ? POS_PT[mainEntry.pos] ?? mainEntry.pos : null
   const [g0, ...gRest] = a0?.grammar ?? []
   const chips = [...(g0?.some((g) => /particípio|gerúndio/.test(g)) ? [] : pos ? [pos] : []), ...(g0 ?? [])]
@@ -120,6 +123,7 @@ export const WordPanel = ({ word, sentence, page, bookId }: { word: string; sent
     <>
       <div className="headword">
         <span className="w ru">{head}</span>
+        {headIpa && <span className="ipa">{headIpa}</span>}
         <SayBtn text={word} title="Ouvir esta forma" />
       </div>
       {showLemma && (

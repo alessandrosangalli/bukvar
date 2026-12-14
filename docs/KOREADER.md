@@ -71,7 +71,7 @@ contexto nas pontuações de fim de frase (`.!?…`) em Lua, como o app faz com 
 Tudo em `koreader/bukvar/` (no Kindle `/mnt/us/koreader/bukvar/`, visível por USB):
 
 - `bukvar-dict.sqlite`: o mesmo arquivo de `tools/build_dict_app.py` (197 MB; 38 MB comprimido no Release
-  `dicionario-v1`). O SQLite não carrega o arquivo na memória; uma busca indexada leva milissegundos mesmo num Kindle.
+  `dicionario-v2`, com a pronúncia de cada forma). O SQLite não carrega o arquivo na memória; uma busca indexada leva milissegundos mesmo num Kindle.
 - `bukvar.json`: o formato de `docs/DADOS.md`, inteiro. O plugin lê com `rapidjson`, altera e grava num arquivo
   temporário + `os.rename` (atômico), para não corromper se a bateria acabar.
 - `bukvar.lua` (em `settings/`): configurações do plugin e o token do Drive.
@@ -121,34 +121,43 @@ estão em `forms` (nomes raros, erros de OCR do PDF) caem nos dicionários StarD
 
 **Atalho sem código (feito: etapa 0)**: `tools/build_stardict.py` converte o SQLite num dicionário **StarDict**
 que o KOReader usa sem plugin nenhum (Kindle, Kobo, PocketBook). Cada forma flexionada tem um verbete curto com a
-sua tônica, a gramática em português e o lema (com link); um arquivo de sinônimos (`.syn`) faz o verbete completo do
-lema aparecer junto. A busca aceita a grafia do texto: sem acento, com acento tônico (livros didáticos; o KOReader
+sua tônica, a gramática em português e o lema (com link), e o verbete completo do lema aparece junto (antes).
+As formas e grafias alternativas vão no próprio `.idx`, repetindo a palavra e apontando para o verbete, **sem arquivo
+`.syn`**: o `sdcv` 0.5.5 relê o `.syn` inteiro a cada consulta, o que custa segundos por toque num Kindle com milhões de
+formas (problema documentado pelo `fastdict.koplugin`); o `.idx` ganha um cache (`.oft`) na primeira consulta e depois
+é busca binária. A busca aceita a grafia do texto: sem acento, com acento tônico (livros didáticos; o KOReader
 não tira o acento antes de buscar) e com `ё`. Ao tocar em `стали` aparecem `ста́ли` (passado plural de `стать`;
 genitivo/dativo… de `сталь`), `сталь — aço` e `стать — ficar, começar…`.
 
 ```sh
 python3 tools/build_stardict.py            # lê dict-out/bukvar-dict.sqlite(.gz); ~1 min, ~270 MB de RAM
-# → stardict-out/bukvar-ru-pt.zip (36 MB): 1,1 milhão de verbetes, 2,5 milhões de sinônimos
+# → stardict-out/bukvar-ru-pt.zip (35 MB): 1,1 milhão de verbetes, 3,6 milhões de entradas no índice
 ```
 
 Instalar: descompactar o zip em `koreader/data/dict/` (no Kindle, `/mnt/us/koreader/data/dict/bukvar-ru-pt/`) e
 reiniciar o KOReader; o dicionário aparece em *Configurações do dicionário*. Verificado com o `sdcv` 0.5.5 (o motor
-de dicionários do KOReader) e com um leitor próprio (ordem do índice, offsets, CRC e blocos do dictzip). Ainda não
-foi aberto num Kindle. O script é independente: não muda nada do app nem do site (a saída fica em `stardict-out/`,
+de dicionários do KOReader) e com um leitor próprio (ordem do índice, offsets, CRC e blocos do dictzip). No PC, a
+primeira consulta monta o cache (pico de 113 MB, uma vez só); as seguintes levam ~0 s e 6 MB. Ainda não foi aberto
+num Kindle: medir lá a primeira consulta (memória) e o tempo por toque. O script é independente: não muda nada do app nem do site (a saída fica em `stardict-out/`,
 fora do git).
 
 ## 4. Tradução de frases
 
-No app a frase é traduzida pelo ML Kit (Android) ou pelo tradutor do Chrome. No Kindle não existe tradutor offline,
-e um modelo neural (Bergamot/Argos, 20–50 MB por par de idiomas, C++ compilado para ARM, centenas de MB de RAM ao
-rodar) não é razoável num e-reader. Saídas, em ordem:
+No app a frase é traduzida pelo ML Kit (Android) ou pelo tradutor do Chrome. **No Kindle já existe tradução
+offline**, ao contrário do que esta seção dizia antes: o `ondevicetranslate.koplugin` roda os modelos do Firefox
+Translations com um binário estático (`slimt`) em Kindle, Kobo e PocketBook (não no Android). Medidas do autor num
+Paperwhite 5 (512 MB): modelo "tiny" de ~20 MB por par, 2–3 s na primeira frase e ~0,25 s nas seguintes, ~85 MB de
+RAM. **Limite: só pares com inglês** (russo → inglês existe; russo → português não, e encadear via inglês não cabe na
+memória). Saídas, em ordem:
 
 1. **Traduzir depois, no celular.** A palavra é salva com `sentence` e `sentencePt = null`. Quando o app recebe os
    dados (sincronização ou importação), traduz as frases pendentes com o ML Kit e grava `sentencePt`. Exige uma
    pequena mudança no app (uma passada "traduzir frases sem tradução" depois de mesclar); nada no formato.
-2. **Online, quando houver Wi-Fi.** O KOReader já tem tradução pelo Google Translate no menu de destaque. O plugin
+2. **Russo → inglês offline, na hora.** Usar o motor do `ondevicetranslate.koplugin` (ou conviver com ele) para
+   mostrar uma tradução para o inglês na hora, e deixar a de português para o celular (item 1).
+3. **Online, quando houver Wi-Fi.** O KOReader já tem tradução pelo Google Translate no menu de destaque. O plugin
    pode oferecer *Traduzir agora* quando houver rede, e cair no item 1 sem rede.
-3. **Suas traduções (`mine`).** O que o usuário já traduziu no app (palavras e frases em `mine`) vem junto no
+4. **Suas traduções (`mine`).** O que o usuário já traduziu no app (palavras e frases em `mine`) vem junto no
    `bukvar.json`; o plugin mostra essas traduções primeiro, como o app.
 
 Para palavras soltas o dicionário basta: os sentidos já têm português (`senses: [[inglês, português|null], …]`).
@@ -190,6 +199,7 @@ O ciclo no Kindle: ligar o Wi-Fi (`NetworkMgr:runWhenOnline`), achar o arquivo (
 | Drive pelo fluxo de dispositivo (recomendado) | ~250 linhas de Lua + criar um cliente OAuth | os dois pontos a verificar acima |
 | Arquivo por USB (o app já exporta `bukvar-backup.json` e importa mesclando) | nenhum no app; ~20 linhas no plugin | manual; serve para o MVP |
 | WebDAV/Dropbox do `cloudstorage.koplugin` (o `Cloud:sync` já faz baixar → mesclar → enviar com repetição em conflito, e o vocabbuilder usa) | pouco no plugin | o **app** teria de falar WebDAV/Dropbox também |
+| Como o `gdrive.koplugin` (único plugin de Drive achado): cliente OAuth próprio + refresh token tirado à mão do OAuth Playground, escopo `drive` inteiro | pouco | configuração difícil para um usuário comum; escopo amplo demais |
 | Syncthing / pasta compartilhada | nenhum código | precisa de outro programa no Kindle e no celular; o app não lê pasta local na web |
 
 Cuidados de formato, porque o app valida o arquivo com zod: **gravar só os campos documentados** (o zod descarta
@@ -205,9 +215,12 @@ Cada etapa é usável sozinha.
 
 0. ~~**Dicionário StarDict**~~ **feito** (`tools/build_stardict.py`, seção 3): tônica, gramática e significado ao
    tocar, em qualquer KOReader, sem plugin. Falta testar num aparelho e decidir se vai para um Release.
-1. **MVP do plugin: consulta.** Abrir `bukvar-dict.sqlite`, registrar o suporte ao russo (`onWordLookup` devolve os
-   lemas) e mostrar o resultado próprio no popup (tônica da forma, gramática em português, sentidos PT/EN, IPA).
-   Instalação: copiar `bukvar.koplugin/` para `koreader/plugins/` e o SQLite para `koreader/bukvar/`. *1–2 dias.*
+1. **MVP do plugin: consulta — feito, falta testar num KOReader de verdade.** `bukvar_dict.lua` é o port da busca
+   de `dict.ts` (e dos cálculos do painel do `WordPanel`), conferido em 607 buscas geradas do app por
+   `tools/gen_koreader_dict_ref.mjs`. O `main.lua` põe o resultado do Bukvar no topo do popup (embrulhando
+   `startSdcv`/`showDict` da instância do `ReaderDictionary`) e registra o suporte ao russo (`onWordLookup` devolve
+   os lemas aos outros dicionários); essa ligação está testada só com imitações dos módulos do KOReader.
+   Instalação: copiar `bukvar.koplugin/` para `koreader/plugins/` e o SQLite para `koreader/bukvar/`.
 2. **Salvar palavras.** Botão *Salvar no Bukvar* no popup (`addToDictButtons`) com a frase em volta; grava no
    `bukvar.json` local no formato do app (mesma regra de duplicata do `saveWord`: mesmo lema e mesmo livro).
    Botão *Frase para traduzir depois* no menu de destaque. Troca de arquivo por USB com o backup do app.
@@ -241,6 +254,43 @@ for tz in America/Sao_Paulo Europe/Berlin; do
 done
 cp src/lib/__fixtures__/fsrs_ref.json ../bukvar.koplugin/spec/
 ```
+
+## 8. Concorrentes e onde o Bukvar pode ganhar
+
+Levantamento de dez/2026 no [catálogo de plugins do KOReader](https://omer-faruq.github.io/koreader-plugin-index/catalogue.html)
+(~1.400 plugins) e nos READMEs. **Nenhum plugin trata russo**: os que lematizam são de japonês, hebraico, cazaque,
+páli e inglês; não há nada de tônica do russo (só livros com acentos postos no PC, pelo *add-stress-to-epub*).
+
+| Plugin | O que faz | Onde fica aquém para nós |
+|---|---|---|
+| vocabbuilder (nativo) | guarda as palavras consultadas, revisão "lembrei/esqueci" | sem FSRS, sem morfologia, sync só por WebDAV/Dropbox |
+| anki.koplugin (★~250) | botão no popup → nota no Anki via AnkiConnect | precisa do Anki no PC na mesma rede; sem revisão no aparelho |
+| LexiRead | dicas Word Wise, histórico, revisão **FSRS-6** offline | só inglês; só EPUB; sem sync |
+| VocabDeck / SmartDeck / FlipSide | baralho com contexto, revisão SRS, enriquecimento por **IA** | IA pede chave e rede; sem sync com celular |
+| Readuet | tradução no contexto, palavras sublinhadas, FSRS no app do celular | serviço pago para sync; tradução online; revisão só no celular |
+| gdrive.koplugin | sincroniza vocabulário/destaques no Drive | token copiado à mão do OAuth Playground, escopo do Drive inteiro, "mais novo vence" por arquivo |
+| ondevicetranslate | tradução neural offline (Firefox) | só pares com inglês |
+| fastdict | consulta StarDict rápida em Lua | só acelera; sem conteúdo |
+
+**Diferenciais reais do Bukvar** (os três primeiros já existem em dados ou código):
+
+1. **Morfologia russa de verdade, offline**: 1,18 milhão de formas → lema, homógrafos ordenados pelo pymorphy,
+   tônica *da forma tocada* e gramática em português. É o que um aprendiz de russo mais precisa e ninguém oferece.
+2. **Feito para quem fala português**: sentidos em português (com o inglês ao lado), interface em português.
+3. **O mesmo baralho no celular, no PC e no e-reader**, com FSRS-6 idêntico (testado contra o app) e mescla registro
+   a registro, sem conta própria nem assinatura: os dados ficam no Drive da pessoa.
+4. **Sem IA, sem chave, sem rede para o essencial**; PDF tratado como cidadão de primeira classe (o app é um leitor
+   de PDF; o contexto da frase funciona em PDF no KOReader).
+
+**Onde a usabilidade pode fazer diferença** (a decidir):
+
+- **Tônica na página**: desenhar os acentos sobre as palavras enquanto se lê (como o `pinyin.koplugin` faz com
+  pinyin), com a tônica da tabela `forms` e pulando homógrafos ambíguos (`за́мок`/`замо́к`). Não existe para russo em
+  lugar nenhum do KOReader, e é a maior dor de quem lê russo.
+- **Um toque só**: tocar → tônica, gramática e sentido no popup → *Salvar* (a frase vai junto, sem selecionar nada).
+- **Palavras salvas destacadas** nos livros seguintes (o Readuet cobra por isso).
+- **Login no Drive com código** (google.com/device no celular), sem copiar tokens à mão como o `gdrive.koplugin`.
+- Revisão no e-ink com os quatro botões e o tempo de cada um, e contagem do dia no menu.
 
 ## Referências
 

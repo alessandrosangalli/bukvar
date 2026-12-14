@@ -21,12 +21,15 @@ export type Lookup = {
   word: string
   /** A forma clicada com a sílaba tônica, se conhecida. */
   stressed: string | null
+  /** Pronúncia (IPA) da forma clicada, gerada a partir da tônica (dicionário v2; tools/ru_ipa.py). */
+  ipa: string | null
   analyses: Analysis[]
   entries: Entry[]
 }
 
 type RawEntry = { s: string; p: string; i: string | null; a: string | null; g: [string, string | null][] }
-type RawForm = [string, number[] | string, number[]]
+/** [lema ("" = a própria forma), tônica, etiquetas, IPA (desde a versão 2 do dicionário)] */
+type RawForm = [string, number[] | string, number[], string?]
 type Shard = { f: Record<string, RawForm[]>; e: Record<string, RawEntry[]> }
 type Meta = { version: number; shards: number; tags: string[] }
 
@@ -145,11 +148,16 @@ export const lookup = async (raw: string): Promise<Lookup> => {
   const forms = sh.f[k] ?? []
 
   let stressed: string | null = null
+  let ipa: string | null = null
   const analyses: Analysis[] = []
-  for (const [lk0, st, tagIx] of forms) {
+  for (const [lk0, st, tagIx, formIpa] of forms) {
     const lemma = lk0 || k
     const formStressed = applyStress(k, st)
-    if (!stressed && formStressed.includes('́')) stressed = formStressed
+    if (!stressed && formStressed.includes('́')) {
+      stressed = formStressed
+      ipa = formIpa ?? null // a pronúncia da mesma análise que deu a tônica
+    }
+    ipa ??= formIpa ?? null
     const sets = tagSets(tagIx.map((i) => m.tags[i] ?? ''))
     analyses.push({ lemma, stressed: lemma === k ? formStressed : lemma, grammar: [] })
     const a = analyses[analyses.length - 1]!
@@ -168,7 +176,7 @@ export const lookup = async (raw: string): Promise<Lookup> => {
     if (e) a.stressed = e.stressed
   }
   if (!stressed) stressed = entries.find((e) => key(e.stressed) === k)?.stressed ?? null
-  return { word, stressed, analyses, entries }
+  return { word, stressed, ipa, analyses, entries }
 }
 
 /** Significado curto para salvar no vocabulário: as três primeiras acepções em português. */

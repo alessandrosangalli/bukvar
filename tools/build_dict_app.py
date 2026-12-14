@@ -6,7 +6,8 @@ Entradas:
   pymorphy3             completa formas flexionadas que o Wiktionary não lista e ordena os lemas
 
 Saídas (em dict-out/):
-  bukvar-dict.sqlite    dicionário canônico, fácil de ler em qualquer linguagem (KOReader: lua-ljsqlite3)
+  bukvar-dict.sqlite    dicionário canônico, fácil de ler em qualquer linguagem (KOReader: lua-ljsqlite3);
+                        desde a versão 2, com a pronúncia (IPA) de cada forma (tools/add_ipa.py)
   web/meta.json + web/NNN.json   o mesmo conteúdo em pedaços, para o app buscar só o que precisa
 
 Uso: .venv/bin/python tools/build_dict_app.py
@@ -26,7 +27,7 @@ import pymorphy3
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dict-out"
 SHARDS = 1024
-VERSION = 1
+VERSION = 2  # 2: pronúncia (IPA) de cada forma (tools/add_ipa.py)
 MAX_SENSES = 6
 
 
@@ -214,6 +215,9 @@ def main() -> None:
         total += len(b)
     (OUT / "web" / "meta.json").write_text(json.dumps(
         {"version": VERSION, "shards": SHARDS, "tags": list(tag_ix)}, ensure_ascii=False))
+    # pronúncia de cada forma (forms.ipa e 4º elemento nos pedaços)
+    from add_ipa import add_ipa
+    add_ipa(OUT / "bukvar-dict.sqlite", OUT / "web")
     gz = sum(len(gzip.compress(p.read_bytes(), 6)) for p in (OUT / "web").glob("*.json"))
     print(f"pedaços: {total / 1e6:.0f} MB ({gz / 1e6:.0f} MB comprimidos); "
           f"sqlite: {(OUT / 'bukvar-dict.sqlite').stat().st_size / 1e6:.0f} MB")

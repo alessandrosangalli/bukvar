@@ -4,12 +4,12 @@ Não é usado pelo app nem pelo site: só lê o SQLite e grava em stardict-out/.
 
 O que o KOReader mostra ao tocar numa palavra:
   - forma flexionada (книги): um verbete curto com a tônica da forma, a gramática em português e o lema
-    (com link), e, pelo arquivo de sinônimos (.syn), o verbete completo do lema (кни́га — livro);
+    (com link), e o verbete completo do lema (кни́га — livro), pela mesma entrada do índice;
   - lema (книга): tônica, classe, IPA e os sentidos em português (inglês ao lado, menor).
 A busca funciona com a grafia do texto: sem acento, com acento tônico (livros didáticos) e com ё.
 
 Saída:
-  stardict-out/bukvar-ru-pt/bukvar-ru-pt.{ifo,idx,syn,dict.dz,css}
+  stardict-out/bukvar-ru-pt/bukvar-ru-pt.{ifo,idx,dict.dz,css}
   stardict-out/bukvar-ru-pt.zip   (para copiar para koreader/data/dict/ no aparelho)
 
 Uso:
@@ -236,7 +236,7 @@ def build(db_path: Path) -> None:
     tdb.executescript("""
         PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
         CREATE TABLE art (word TEXT, sk BLOB, off INTEGER, size INTEGER);
-        CREATE TABLE syn (word TEXT, sk BLOB, target TEXT);
+        CREATE TABLE syn (word TEXT, sk BLOB, target TEXT, r INTEGER);
     """)
 
     def sk(word: str) -> bytes:
@@ -287,7 +287,7 @@ def build(db_path: Path) -> None:
 
     def flush():
         tdb.executemany("INSERT INTO art VALUES (?,?,?,?)", arts)
-        tdb.executemany("INSERT INTO syn VALUES (?,?,?)", syns)
+        tdb.executemany("INSERT INTO syn VALUES (?,?,?,?)", syns)
         arts.clear()
         syns.clear()
 
@@ -301,18 +301,18 @@ def build(db_path: Path) -> None:
             out.write(b)
             arts.append((k, sk(k), off, len(b)))
             off += len(b)
-            # o lema completo aparece junto quando se toca a forma
-            targets = [k, *links]
-            for lk in links:
-                syns.append((k, sk(k), lk))
+            # o lema completo aparece junto quando se toca a forma (antes do verbete da forma: r menor)
+            targets = [(lk, r) for r, lk in enumerate(links)] + [(k, 99)]
+            for lk, r in targets[:-1]:
+                syns.append((k, sk(k), lk, r))
             # grafias do texto: com ё e com acento tônico, em minúsculas
             spellings = {st for _lk, st, _t in fl} | {e[0] for e in entries.get(k, [])}
             for v in spellings:
                 low = v.lower()
                 for cand in {low, low.replace("\u0301", "").replace("\u0300", "")}:
                     if cand and cand != k and key(cand) == k:
-                        for t in targets:
-                            syns.append((cand, sk(cand), t))
+                        for t, r in targets:
+                            syns.append((cand, sk(cand), t, r))
             if len(arts) >= 50000:
                 flush()
 
@@ -325,24 +325,26 @@ def build(db_path: Path) -> None:
         flush()
     del with_forms
 
-    # ------------------------------------------------- ordem do StarDict, .idx e .syn
+    # ------------------------------------------------------------ .idx (sem .syn)
+    # As grafias alternativas entram no próprio .idx, apontando para o mesmo verbete (o StarDict aceita palavras
+    # repetidas e o sdcv devolve todas). Um .syn seria relido inteiro pelo sdcv 0.5.5 a cada consulta:
+    # segundos por toque num Kindle com milhões de formas.
     tdb.executescript("""
-        CREATE TABLE sorted AS SELECT word, off, size FROM art ORDER BY sk;
-        CREATE INDEX ix_sorted ON sorted(word);
+        CREATE INDEX ix_art ON art(word);
+        CREATE TABLE allidx AS
+            SELECT word, sk, off, size, MIN(r) AS r FROM (
+                SELECT word, sk, off, size, 99 AS r FROM art
+                UNION ALL
+                SELECT s.word, s.sk, a.off, a.size, s.r FROM syn s JOIN art a ON a.word = s.target
+            ) GROUP BY word, off;
     """)
     idx_path = d / f"{NAME}.idx"
     nwords = 0
     with open(idx_path, "wb") as f:
-        for w, o, s in tdb.execute("SELECT word, off, size FROM sorted ORDER BY rowid"):
+        for w, o, s, _sk, _r in tdb.execute("SELECT word, off, size, sk, r FROM allidx ORDER BY sk, r, off"):
             f.write(w.encode("utf-8") + b"\0" + struct.pack(">II", o, s))
             nwords += 1
-    nsyn = 0
-    with open(d / f"{NAME}.syn", "wb") as f:
-        for w, i, _sk in tdb.execute("""
-                SELECT DISTINCT s.word, t.rowid - 1 AS i, s.sk FROM syn s JOIN sorted t ON t.word = s.target
-                ORDER BY s.sk, i"""):
-            f.write(w.encode("utf-8") + b"\0" + struct.pack(">I", i))
-            nsyn += 1
+    narts = tdb.execute("SELECT COUNT(*) FROM art").fetchone()[0]
     tdb.close()
 
     write_dictzip(raw, d / f"{NAME}.dict.dz")
@@ -354,7 +356,6 @@ def build(db_path: Path) -> None:
         "version=2.4.2",
         f"bookname={BOOKNAME}",
         f"wordcount={nwords}",
-        f"synwordcount={nsyn}",
         f"idxfilesize={idx_path.stat().st_size}",
         "sametypesequence=h",
         "author=Bukvar",
@@ -369,9 +370,9 @@ def build(db_path: Path) -> None:
         for p in sorted(d.iterdir()):
             zf.write(p, f"{NAME}/{p.name}", compress_type=zipfile.ZIP_STORED if p.suffix == ".dz" else None)
     mb = lambda p: p.stat().st_size / 1e6  # noqa: E731
-    print(f"{nwords} verbetes, {nsyn} sinônimos; "
-          f"dict.dz {mb(d / f'{NAME}.dict.dz'):.0f} MB, idx {mb(idx_path):.0f} MB, "
-          f"syn {mb(d / f'{NAME}.syn'):.0f} MB; zip {mb(z):.0f} MB → {z.relative_to(ROOT)}")
+    print(f"{narts} verbetes, {nwords} entradas no índice; "
+          f"dict.dz {mb(d / f'{NAME}.dict.dz'):.0f} MB, idx {mb(idx_path):.0f} MB; "
+          f"zip {mb(z):.0f} MB → {z.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

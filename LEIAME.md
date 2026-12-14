@@ -78,14 +78,18 @@ APK local: `npm run build && npx cap sync android && cd android && ./gradlew ass
 ### Montar o dicionário
 
 O dicionário (Wiktionary via kaikki.org + pymorphy3, definições traduzidas pelo Argos) é gerado aqui no PC
-e publicado no Release `dicionario-v1`, de onde o CI o baixa:
+e publicado no Release `dicionario-v2`, de onde o CI o baixa (`scripts/fetch-dict.sh`):
 
 ```bash
 .venv/bin/python tools/translate_glosses.py      # ~75 mil definições inglês → português (Argos, ~40 min)
-.venv/bin/python tools/build_dict_app.py         # dict-out/bukvar-dict.sqlite e dict-out/web/
+.venv/bin/python tools/build_dict_app.py         # dict-out/bukvar-dict.sqlite e dict-out/web/, já com a pronúncia
 tar -czf dict-web.tar.gz -C dict-out web
-gh release upload dicionario-v1 dict-web.tar.gz --clobber
+gh release upload dicionario-v2 dict-web.tar.gz --clobber
 ```
+
+A versão 2 acrescentou a pronúncia (IPA) de cada forma, gerada pela tônica (`tools/ru_ipa.py`; `python3 tools/ru_ipa.py`
+compara com o IPA do Wiktionary). Para acrescentá-la a um dicionário já montado, sem refazer tudo:
+`python3 tools/add_ipa.py dict-out/leitor-dict.sqlite dict-out/web dict-out/v2`.
 
 `dict-out/bukvar-dict.sqlite` é a mesma coisa num SQLite simples, pensado para um futuro plugin do KOReader
 (ver [docs/DADOS.md](docs/DADOS.md)).

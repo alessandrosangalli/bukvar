@@ -52,7 +52,8 @@ ela é refeita pelo histórico de `Review` desde a última vez que o cartão est
 
 ```sql
 entries(key, stressed, pos, ipa, audio, senses)  -- senses: JSON [[inglês, português|null], ...]
-forms(key, lemma_key, rank, stressed, tags)      -- rank 0 = análise mais provável; tags: JSON ["genitive,singular", ...]
+forms(key, lemma_key, rank, stressed, tags, ipa) -- rank 0 = análise mais provável; tags: JSON ["genitive,singular", ...]
+                                                 -- ipa (desde a v2): pronúncia da forma, de tools/ru_ipa.py
 ```
 
 Buscar uma palavra: `forms WHERE key = chave ORDER BY rank` dá os lemas, a tônica e a gramática; depois
