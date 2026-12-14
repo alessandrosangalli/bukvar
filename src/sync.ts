@@ -17,6 +17,8 @@ import { idbDel, idbGet, idbKeys, idbSet } from './storage/idb'
 
 const MODE_KEY = 'bukvar.mode'
 const PUSH_DELAY = 2500
+/** Com o app aberto e na tela, busca no Drive o que chegou de outro aparelho (ex.: palavras salvas no Kindle). */
+export const PULL_EVERY = 60_000
 
 let pushTimer: ReturnType<typeof setTimeout> | undefined
 let busy = false
@@ -44,8 +46,11 @@ const ensureToken = async () => {
   }
 }
 
-/** Lê o Drive, mescla e grava o que faltar dos dois lados. */
-export const syncNow = async () => {
+/**
+ * Lê o Drive, mescla e grava o que faltar dos dois lados. `quiet` (a busca periódica): não mostra "sincronizando"
+ * e uma falha passageira de rede não vira aviso de erro (a próxima tentativa resolve).
+ */
+export const syncNow = async ({ quiet = false } = {}) => {
   const { mode } = useStore.getState()
   if (mode !== 'google') return
   if (busy) {
@@ -54,7 +59,7 @@ export const syncNow = async () => {
   }
   busy = true
   clearTimeout(pushTimer)
-  setSync('syncing')
+  if (!quiet) setSync('syncing')
   try {
     await ensureToken()
     const remote = await drive.pull()
@@ -76,7 +81,7 @@ export const syncNow = async () => {
     setSync('saved')
     void syncBooks()
   } catch (err) {
-    failed(err)
+    if (!quiet || err instanceof drive.AuthError) failed(err)
   } finally {
     busy = false
     if (again) {
@@ -203,6 +208,19 @@ export const startSync = async () => {
     else if (useStore.getState().data.updatedAt !== syncedAt) void syncNow()
   })
   window.addEventListener('online', refresh)
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && navigator.onLine) pullQuietly()
+  }, PULL_EVERY)
+}
+
+/**
+ * A busca periódica: só com o login válido (no navegador, renovar abriria uma janela) e sem mexer no aviso de
+ * "sincronizando" quando não chegou nada.
+ */
+const pullQuietly = () => {
+  const s = useStore.getState()
+  if (s.mode !== 'google' || busy || (!drive.hasValidToken() && !isNative)) return
+  void syncNow({ quiet: true })
 }
 
 export const chooseMode = async (mode: Mode) => {
