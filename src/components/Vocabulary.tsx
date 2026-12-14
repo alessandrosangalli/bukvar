@@ -129,7 +129,16 @@ export const Vocabulary = () => {
                   }}
                 />
                 <div className="ru">
-                  <b className="w">{w.stressed || w.lemma}</b> {w.form && <small className="muted">{w.form}</small>}
+                  {w.kind === 'sentence' ? (
+                    <>
+                      <span className="badge-s">frase</span>{' '}
+                      <b className="w">{(w.sentence ?? w.lemma).length > 48 ? `${(w.sentence ?? w.lemma).slice(0, 45)}…` : (w.sentence ?? w.lemma)}</b>
+                    </>
+                  ) : (
+                    <>
+                      <b className="w">{w.stressed || w.lemma}</b> {w.form && <small className="muted">{w.form}</small>}
+                    </>
+                  )}
                 </div>
                 <div>
                   <span
@@ -142,13 +151,14 @@ export const Vocabulary = () => {
                     className="icon"
                     title="Excluir"
                     onClick={() => {
-                      if (confirm(`Excluir “${w.lemma}” e o flashcard dela?`)) deleteWords([w.id])
+                      if (confirm(w.kind === 'sentence' ? 'Excluir esta frase e o flashcard dela?' : `Excluir “${w.lemma}” e o flashcard dela?`))
+                        deleteWords([w.id])
                     }}
                   >
                     ✕
                   </button>
                 </div>
-                <Editable w={w} field="meaning" className="m" />
+                {w.kind !== 'sentence' && <Editable w={w} field="meaning" className="m" />}
                 <Editable w={w} field="sentence" className="s" />
               </div>
             )

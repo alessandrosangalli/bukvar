@@ -142,6 +142,8 @@ button.small { padding: 3px 10px; font-size: 13px; }
 .tag-new { color: #2f6fd6 !important; } .tag-learning, .tag-relearning { color: #c4462b !important; } .tag-review { color: #2e8b46 !important; }
 .card .big { font-size: 44px; line-height: 1.2; margin: 14px 0 12px; }
 .card .ctx { font-size: 19px; line-height: 1.55; color: var(--ink); }
+.card .big-sentence { font-size: 26px; line-height: 1.5; margin: 18px 0 12px; }
+.card .back .ipa { font-size: 17px; margin-bottom: 10px; }
 .card .ctx mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 2px; }
 .card .show { margin-top: 22px; padding: 10px 22px; font-size: 16px; }
 .card kbd, .grade kbd, .keys kbd { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; opacity: .75; }
@@ -241,7 +243,7 @@ button:disabled { opacity: .55; cursor: default; }
   .keys, .card kbd, .grade kbd { display: none; }
   .review .topbar .group { flex-wrap: wrap; }
 }
-.card .big button.icon, .card .ctx button.icon { font-size: 15px; vertical-align: middle; font-family: system-ui, sans-serif; }
+.card .big button.icon, .card .ctx button.icon, .card .big-sentence button.icon { font-size: 15px; vertical-align: middle; font-family: system-ui, sans-serif; }
 
 /* ------------------------------------------- barras do sistema (edge-to-edge)
    O Android 15+ desenha o app por baixo da barra de status e da de navegação.

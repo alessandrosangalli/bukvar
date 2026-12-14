@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { lookup } from '../lib/dict'
 import { nextCard, withMemory } from '../lib/queue'
+import { stressSentence, type SentenceSound } from '../lib/sentence'
 import { preview, type Grade } from '../lib/srs'
 import { plain } from '../lib/text'
 import { back, go } from '../router'
@@ -31,6 +33,26 @@ const Marked = ({ sentence, form }: { sentence: string; form: string }) => {
   )
 }
 
+/** Tônica e IPA de um cartão de frase (o dicionário carrega aos poucos). */
+const useSentenceSound = (sentence: string | null) => {
+  const [sound, setSound] = useState<{ for: string; v: SentenceSound } | null>(null)
+  useEffect(() => {
+    if (!sentence) return
+    let alive = true
+    stressSentence(sentence, lookup)
+      .then((v) => alive && setSound({ for: sentence, v }))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [sentence])
+  return sentence && sound?.for === sentence ? sound.v : null
+}
+
+/** O texto do cartão: a frase num cartão de frase, a palavra nos outros. */
+const cardText = (w: { kind?: string; sentence?: string | null; stressed?: string | null; lemma: string }) =>
+  w.kind === 'sentence' ? (w.sentence ?? w.lemma) : w.stressed || w.lemma
+
 export const Review = () => {
   const data = useStore((s) => s.data)
   const [tick, setTick] = useState(0)
@@ -43,6 +65,8 @@ export const Review = () => {
   const q = useMemo(() => nextCard(data, now), [data, now])
   const card = q.card
   const c = q.counts
+  const isSentence = card?.kind === 'sentence'
+  const sound = useSentenceSound(isSentence ? (card!.sentence ?? card!.lemma) : null)
 
   // um cartão de aprendizado que vence daqui a pouco aparece sozinho
   useEffect(() => {
@@ -54,7 +78,7 @@ export const Review = () => {
   const cardId = card?.id
   useEffect(() => {
     setShown(false)
-    if (card && auto) void say(card.stressed || card.lemma).catch(() => {})
+    if (card && auto) void say(plain(cardText(card))).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId, tick])
 
@@ -81,7 +105,7 @@ export const Review = () => {
         if (shown) grade(3)
         else setShown(true)
       } else if (['1', '2', '3', '4'].includes(e.key)) grade(Number(e.key) as Grade)
-      else if (e.key.toLowerCase() === 'r' && card) void say(card.stressed || card.lemma).catch(() => {})
+      else if (e.key.toLowerCase() === 'r' && card) void say(plain(cardText(card))).catch(() => {})
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -133,6 +157,13 @@ export const Review = () => {
           {card ? (
             <>
               <div className={`tag tag-${card.srs.state}`}>{TAG[card.srs.state]}</div>
+              {isSentence ? (
+                <div className="front">
+                  <div className="big-sentence ru">
+                    {sound?.stressed ?? card.sentence ?? card.lemma} <SayBtn text={plain(cardText(card))} label="🔊 frase" />
+                  </div>
+                </div>
+              ) : (
               <div className="front">
                 <div className="big ru">
                   {card.stressed || card.lemma} <SayBtn text={plain(card.stressed || card.lemma)} />
@@ -143,7 +174,21 @@ export const Review = () => {
                   </div>
                 )}
               </div>
-              {shown ? (
+              )}
+              {shown && isSentence ? (
+                <div className="back">
+                  {sound?.ipa && <div className="ipa">{sound.ipa}</div>}
+                  <div className="meaning">
+                    {sentMine || card.sentencePt || <i className="empty">a tradução ainda não chegou</i>}
+                    {sentMine && <span className="badge-s"> sua</span>}
+                  </div>
+                  {card.bookId && data.books[card.bookId] && !data.books[card.bookId]!.deleted && (
+                    <div className="note">
+                      <a href={`#/ler/${card.bookId}?p=${card.page ?? 1}`}>Ver no livro, página {card.page ?? '?'}</a>
+                    </div>
+                  )}
+                </div>
+              ) : shown ? (
                 <div className="back">
                   <div className="meaning">
                     {meaningMine || card.meaning || <i className="empty">sem significado salvo</i>}
@@ -204,7 +249,7 @@ export const Review = () => {
             className="small"
             title="Apagar este cartão do vocabulário"
             onClick={() => {
-              if (card && confirm(`Excluir “${card.lemma}” do vocabulário?`)) {
+              if (card && confirm(`Excluir “${short(cardText(card))}” do vocabulário?`)) {
                 deleteWords([card.id])
                 toast('Cartão excluído')
               }
@@ -220,6 +265,8 @@ export const Review = () => {
     </div>
   )
 }
+
+const short = (s: string) => (s.length > 60 ? `${s.slice(0, 57)}…` : s)
 
 const Done = ({ counts: c, nextDue }: { counts: ReturnType<typeof nextCard>['counts']; nextDue: number | null }) => {
   let msg: React.ReactNode

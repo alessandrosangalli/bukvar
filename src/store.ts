@@ -143,6 +143,8 @@ export const editWord = async (id: string, patch: Partial<Pick<Word, 'meaning' |
   if (sent !== undefined) p.sentencePt = sent?.trim() ? await translate(sent).catch(() => null) : null
   commit((d, now) => {
     const w = d.words[id]
+    // num cartão de frase, a frase também é a chave (lemma)
+    if (w?.kind === 'sentence' && sent?.trim()) p.lemma = sent.trim()
     if (w) Object.assign(w, p, { updated: now })
   })
 }

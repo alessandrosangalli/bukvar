@@ -29,6 +29,7 @@ if (!dbPath || !existsSync(join(web, 'meta.json'))) throw new Error('faltam dict
 const tmp = join(tmpdir(), `bukvar-dict-ref-${process.pid}`)
 mkdirSync(tmp, { recursive: true })
 writeFileSync(join(tmp, 'text.ts'), readFileSync(join(root, 'src/lib/text.ts'), 'utf8'))
+writeFileSync(join(tmp, 'sentence.ts'), readFileSync(join(root, 'src/lib/sentence.ts'), 'utf8'))
 writeFileSync(
   join(tmp, 'dict.ts'),
   readFileSync(join(root, 'src/lib/dict.ts'), 'utf8')
@@ -43,6 +44,7 @@ globalThis.fetch = async (url) => {
 }
 const dict = await import(join(tmp, 'dict.ts'))
 const { key } = await import(join(tmp, 'text.ts'))
+const { stressSentence } = await import(join(tmp, 'sentence.ts'))
 rmSync(tmp, { recursive: true, force: true })
 
 // ------------------------------------------------------------------ palavras
@@ -97,9 +99,35 @@ for (const w of words) {
   for (const a of r.analyses) entryKeys.add(a.lemma)
 }
 
+// ------------------------------------------------------------- frases (cartões de frase: tônica e IPA)
+const sentences = [
+  'Мы стали читать книги о старом замке.',
+  'Она сказала, что ещё не видела Москвы.',
+  'Кто-то сказал по-русски: «Здравствуйте!»',
+  'КНИГИ, книги и hello 123 фывапролд.',
+  'Сегодня солнце, и мне хочется учиться.',
+  'Основы методики обучения и тренировки боксёров',
+  'Он шёл домой — а всё было тихо…',
+]
+const sentenceCases = []
+for (const s of sentences) {
+  const used = []
+  const look = async (w) => {
+    const r = await dict.lookup(w)
+    used.push(r)
+    return r
+  }
+  sentenceCases.push({ input: s, ...(await stressSentence(s, look)) })
+  for (const r of used) {
+    formKeys.add(key(r.word))
+    entryKeys.add(key(r.word))
+    for (const a of r.analyses) entryKeys.add(a.lemma)
+  }
+}
+
 // ------------------------------------------------------------- mini SQLite
 mkdirSync(outDir, { recursive: true })
-writeFileSync(join(outDir, 'dict_ref.json'), JSON.stringify({ source: dbPath.split('/').pop(), cases }))
+writeFileSync(join(outDir, 'dict_ref.json'), JSON.stringify({ source: dbPath.split('/').pop(), cases, sentences: sentenceCases }))
 const mini = join(outDir, 'mini-dict.sqlite')
 rmSync(mini, { force: true })
 const out = new DatabaseSync(mini)

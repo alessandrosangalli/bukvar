@@ -22,7 +22,7 @@ Todo registro tem `updated` (ms). Para apagar, o registro fica com `"deleted": t
 | Registro | Campos |
 |---|---|
 | Book | `id`, `title`, `driveId` (PDF no Drive), `size`, `page`, `zoom`, `added` |
-| Word | `id`, `lemma`, `form` (como estava no texto), `stressed`, `meaning`, `sentence`, `sentencePt`, `bookId`, `page`, `created`, `srs` |
+| Word | `id`, `kind` (ausente = palavra; `"sentence"` = cartão de frase: `lemma` e `sentence` são a frase, a tradução vai em `sentencePt`), `lemma`, `form` (como estava no texto), `stressed`, `meaning`, `sentence`, `sentencePt`, `bookId`, `page`, `created`, `srs` |
 | srs | `state` (`new` · `learning` · `relearning` · `review`), `due` (ms), `ivl` (dias), `step`, `reps`, `lapses`, `s` (estabilidade, dias), `d` (dificuldade, 1–10), `last` (ms da última resposta); `ease` só em cartões de antes do FSRS |
 | Review | `id`, `wordId`, `ts`, `grade` (1–4), `wasNew`, `before` (o `srs` anterior) |
 | Settings | `newLimit` (novas por dia), `retention` (retenção desejada, 0,8–0,97; padrão 0,9) |

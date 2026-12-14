@@ -40,6 +40,9 @@ export const bookSchema = z.object({
 
 export const wordSchema = z.object({
   id: z.string(),
+  /** "sentence": cartão de frase (a frente é a frase; o verso, a tradução). Ausente: cartão de palavra. */
+  kind: z.enum(['word', 'sentence']).optional().catch(undefined),
+  /** num cartão de frase, a própria frase (é a chave para não duplicar) */
   lemma: z.string(),
   form: z.string().catch(''),
   stressed: z.string().nullish(),

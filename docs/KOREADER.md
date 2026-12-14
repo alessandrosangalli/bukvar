@@ -241,7 +241,11 @@ Cada etapa é usável sozinha.
    limitada", no mesmo projeto do app) entra no zip pelo `release.yml`, a partir de *secrets* do repositório.
    Testado contra um Google falso (unitário e no KOReader de verdade, `spec/e2e-drive.sh`); falta o Google de
    verdade.
-5. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
+5. **Cartões de frase — feito (14/12/2026).** Selecionar um trecho e tocar em *★ Frase no Bukvar* (menu da
+   seleção) cria um cartão `kind: "sentence"`: na frente a frase com a tônica de cada palavra, no verso a IPA da
+   frase (juntando a de cada palavra, `src/lib/sentence.ts` = `Dict:stressSentence`) e a tradução (do tradutor do
+   KOReader com o Wi-Fi ligado; senão o app traduz ao sincronizar). Mesma fila e agendador das palavras.
+6. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
    Dispatcher (gesto para "revisar agora"), empacotar o plugin num Release.
 
 ## 7. Onde está o plugin
