@@ -230,8 +230,9 @@ Cada etapa é usável sozinha.
 3. **Revisão no Kindle.** Fila (`src/lib/queue.ts`: `counts`, `nextCard`, `withMemory`, ~60 linhas) e uma tela por
    cartão com os quatro botões e o tempo de cada um (`preview`). O agendador já está pronto (`bukvar_srs.lua`).
    Grava `Review` como o app, para o desfazer e a contagem do dia baterem. *2–3 dias.*
-4. **Drive.** Fluxo de dispositivo, cache do id do arquivo, sincronizar ao abrir e fechar livros e pelo menu.
-   *2–3 dias, depois dos dois testes do item 5.*
+4. **Drive — adiado (decisão de 14/12/2026).** A revisão vai ser só no Kindle, então o baralho do Kindle fica
+   independente do celular. Se um dia precisar, o plano da seção 5 continua valendo (o formato já é o mesmo); até
+   lá, levar palavras ao celular é copiar o `bukvar.json` pelo USB e importar no app.
 5. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
    Dispatcher (gesto para "revisar agora"), empacotar o plugin num Release.
 
