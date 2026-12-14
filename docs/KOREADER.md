@@ -175,7 +175,7 @@ Pela documentação do Google, os escopos permitidos nesse fluxo incluem **`driv
 cliente é do tipo "TVs and Limited Input devices" (o `client_secret` vai no plugin; o Google assume que esses
 apps não guardam segredo).
 
-Pontos a verificar antes de escrever o código (cada um é um teste de 10 minutos com `curl`):
+Pontos a verificar (o código já trata os dois primeiros; ver o README do plugin) (cada um é um teste de 10 minutos com `curl`):
 
 - **O mesmo projeto do Google Cloud.** O `drive.file` vale por projeto: o cliente do Kindle precisa ser criado no
   **mesmo projeto** do `VITE_GOOGLE_CLIENT_ID` do app, senão não enxerga o `bukvar.json` que o app criou. Testar:
@@ -232,9 +232,14 @@ Cada etapa é usável sozinha.
    aleatórios (`tools/gen_koreader_queue_ref.mjs`). A tela (`bukvar_review.lua`) mostra um cartão por vez, os quatro
    botões com o tempo de cada um e *Desfazer*; menu *Revisar flashcards*, *Palavras novas por dia* e a ação
    *Bukvar: revisar flashcards* para gestos. Testada no KOReader de verdade (`spec/e2e-review.sh`).
-4. **Drive — adiado (decisão de 14/12/2026).** A revisão vai ser só no Kindle, então o baralho do Kindle fica
-   independente do celular. Se um dia precisar, o plano da seção 5 continua valendo (o formato já é o mesmo); até
-   lá, levar palavras ao celular é copiar o `bukvar.json` pelo USB e importar no app.
+4. **Drive — feito (14/12/2026).** Primeiro adiado; no mesmo dia o usuário pediu, para revisar no celular. Login
+   pelo fluxo de dispositivo (`bukvar_gdrive.lua`: código em google.com/device, refresh token em
+   `koreader/bukvar/drive.json`), o mesmo `bukvar.json` do app (pasta *Bukvar*, `appProperties.app`) e a mescla
+   da seção 5 (`bukvar_sync.lua`). Sincroniza pelo menu e, com o Wi-Fi já ligado, ao abrir e fechar a revisão e ao
+   fechar um livro em que salvou palavras (`bukvar_driveui.lua`). O cliente OAuth ("TVs e dispositivos de entrada
+   limitada", no mesmo projeto do app) entra no zip pelo `release.yml`, a partir de *secrets* do repositório.
+   Testado contra um Google falso (unitário e no KOReader de verdade, `spec/e2e-drive.sh`); falta o Google de
+   verdade.
 5. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
    Dispatcher (gesto para "revisar agora"), empacotar o plugin num Release.
 
