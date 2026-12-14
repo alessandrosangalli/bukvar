@@ -235,8 +235,9 @@ Cada etapa é usável sozinha.
 4. **Drive — feito (14/12/2026).** Primeiro adiado; no mesmo dia o usuário pediu, para revisar no celular. Login
    pelo fluxo de dispositivo (`bukvar_gdrive.lua`: código em google.com/device, refresh token em
    `koreader/bukvar/drive.json`), o mesmo `bukvar.json` do app (pasta *Bukvar*, `appProperties.app`) e a mescla
-   da seção 5 (`bukvar_sync.lua`). Sincroniza pelo menu e, com o Wi-Fi já ligado, ao abrir e fechar a revisão e ao
-   fechar um livro em que salvou palavras (`bukvar_driveui.lua`). O cliente OAuth ("TVs e dispositivos de entrada
+   da seção 5 (`bukvar_sync.lua`). Sincroniza pelo menu e, com o Wi-Fi já ligado, logo depois de salvar uma palavra,
+   ao abrir e fechar a revisão e, se houver algo pendente, ao fechar um livro e quando o Kindle dorme
+   (`bukvar_driveui.lua`). O cliente OAuth ("TVs e dispositivos de entrada
    limitada", no mesmo projeto do app) entra no zip pelo `release.yml`, a partir de *secrets* do repositório.
    Testado contra um Google falso (unitário e no KOReader de verdade, `spec/e2e-drive.sh`); falta o Google de
    verdade.
