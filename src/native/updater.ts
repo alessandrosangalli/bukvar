@@ -1,6 +1,7 @@
 /**
  * In-app updates for the sideloaded APK: compares the installed build with the latest GitHub
- * Release and, on request, downloads the APK and opens Android's installer.
+ * Release and, when there is a newer one, downloads the APK on its own and opens Android's
+ * installer (the system still asks for one confirmation tap: a sideloaded app can't skip it).
  *
  * Release tags are v1.0.<build>, where <build> is the APK's versionCode (the CI run number).
  */
@@ -11,13 +12,15 @@ import { APK_NAME, GITHUB_REPO } from '../config'
 import { useStore, type Update } from '../store'
 
 const LATEST = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
-const CHECK_EVERY = 6 * 60 * 60_000
+const CHECK_EVERY = 15 * 60_000
 
 const ApkInstaller = registerPlugin<{ install(options: { path: string }): Promise<void> }>('ApkInstaller')
 
 let lastCheck = 0
+// versão cujo instalador já abrimos sozinhos nesta sessão: se o usuário cancelar, não insiste
+let autoTried = ''
 
-/** Looks for a newer release, at most every few hours. Silent on any failure (offline, rate limit). */
+/** Looks for a newer release (at start and on resume, at most every 15 min) and installs it. Silent on any failure. */
 export const checkForUpdate = async (force = false) => {
   if (!force && Date.now() - lastCheck < CHECK_EVERY) return
   lastCheck = Date.now()
@@ -28,7 +31,13 @@ export const checkForUpdate = async (force = false) => {
     const latest = Number(/^v\d+\.\d+\.(\d+)$/.exec(release.tag_name ?? '')?.[1])
     const apk = release.assets?.find((a) => a.name === APK_NAME)
     if (!apk || !latest || latest <= Number(build)) return
-    useStore.setState({ update: { version: release.tag_name!.slice(1), url: apk.browser_download_url, progress: null } })
+    const version = release.tag_name!.slice(1)
+    if (useStore.getState().update?.progress != null) return
+    useStore.setState({ update: { version, url: apk.browser_download_url, progress: null } })
+    if (autoTried !== version) {
+      autoTried = version
+      void installUpdate()
+    }
   } catch {
     /* try again later */
   }
