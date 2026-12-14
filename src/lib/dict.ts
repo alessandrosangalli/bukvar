@@ -80,6 +80,37 @@ export const applyStress = (k: string, st: number[] | string) => {
   return out
 }
 
+/**
+ * Tira da tradução as palavras repetidas e vazias ("base, base, base" → "base"): a tradução automática junta
+ * sinônimos ingleses diferentes na mesma palavra em português. Só olha as vírgulas fora de parênteses; mantém a
+ * ordem e a primeira grafia. O plugin do KOReader faz igual (bukvar_dict.lua, dedupePt).
+ */
+export const dedupePt = (pt: string | null): string | null => {
+  if (!pt) return pt
+  const items: string[] = []
+  let depth = 0
+  let cur = ''
+  for (const ch of pt) {
+    if (ch === '(') depth++
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+    if (ch === ',' && depth === 0) {
+      items.push(cur)
+      cur = ''
+    } else cur += ch
+  }
+  items.push(cur)
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const it of items) {
+    const t = it.trim()
+    const k = t.toLowerCase()
+    if (!t || seen.has(k)) continue
+    seen.add(k)
+    out.push(t)
+  }
+  return out.length ? out.join(', ') : null
+}
+
 export const getEntries = async (lemmaKey: string): Promise<Entry[]> => {
   const sh = await shardFor(lemmaKey)
   return (sh.e[lemmaKey] ?? []).map((e) => ({
@@ -88,7 +119,7 @@ export const getEntries = async (lemmaKey: string): Promise<Entry[]> => {
     pos: e.p,
     ipa: e.i,
     audio: e.a,
-    senses: e.g.map(([en, pt]) => ({ en, pt })),
+    senses: e.g.map(([en, pt]) => ({ en, pt: dedupePt(pt) })),
   }))
 }
 
