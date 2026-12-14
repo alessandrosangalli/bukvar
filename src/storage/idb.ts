@@ -1,5 +1,5 @@
 /** IndexedDB mínimo: PDFs, cache de traduções e os dados do app (que podem passar de 5 MB). */
-const DB_NAME = 'leitor-russo'
+const DB_NAME = 'bukvar'
 const STORES = ['kv', 'pdf', 'mt'] as const
 export type Store = (typeof STORES)[number]
 

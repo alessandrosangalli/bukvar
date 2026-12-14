@@ -15,7 +15,7 @@ import { patchBook, useStore, type Mode, type SyncState } from './store'
 import * as drive from './storage/drive'
 import { idbDel, idbGet, idbKeys, idbSet } from './storage/idb'
 
-const MODE_KEY = 'leitor.mode'
+const MODE_KEY = 'bukvar.mode'
 const PUSH_DELAY = 2500
 
 let pushTimer: ReturnType<typeof setTimeout> | undefined

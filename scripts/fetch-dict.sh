@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG=${DICT_TAG:-dicionario-v1}
-REPO=${GITHUB_REPOSITORY:-alessandrosangalli/leitor-russo}
+REPO=${GITHUB_REPOSITORY:-alessandrosangalli/bukvar}
 if [ -f dict-out/web/meta.json ]; then echo "dicionário já presente"; exit 0; fi
 mkdir -p dict-out
 curl -fsSL --retry 4 "https://github.com/$REPO/releases/download/$TAG/dict-web.tar.gz" | tar -xz -C dict-out

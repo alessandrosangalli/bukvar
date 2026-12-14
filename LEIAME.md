@@ -1,4 +1,6 @@
-# Leitor de russo
+# Bukvar
+
+*Bukvar* (букварь) é a cartilha russa, o livro em que as crianças aprendem a ler.
 
 Lê PDFs em russo com o layout original e palavras clicáveis. Roda no celular (APK para Android) e no
 navegador do PC, offline, com os dados no seu Google Drive.
@@ -11,7 +13,7 @@ navegador do PC, offline, com os dados no seu Google Drive.
 
 ## Celular (Android)
 
-**Baixar:** <https://github.com/alessandrosangalli/leitor-russo/releases/latest/download/leitor-russo.apk>
+**Baixar:** <https://github.com/alessandrosangalli/bukvar/releases/latest/download/bukvar.apk>
 
 Instale uma vez (permita "instalar apps desconhecidos" para o navegador). Quando sai uma versão nova, o app
 mostra **Atualizar** no topo, baixa o APK e abre o instalador do Android, como no Riji.
@@ -28,9 +30,9 @@ Mecanismo do Google → Instalar dados de voz → Russo.
 
 ## Google Drive
 
-Entrando com o Google, o app cria a pasta **Leitor de russo** no seu Drive, com:
+Entrando com o Google, o app cria a pasta **Bukvar** no seu Drive, com:
 
-- `leitor-russo.json`: vocabulário, flashcards, histórico, suas traduções ✏️ e a página em que você parou;
+- `bukvar.json`: vocabulário, flashcards, histórico, suas traduções ✏️ e a página em que você parou;
 - os PDFs dos livros (um livro adicionado no PC aparece no celular, e o PDF é baixado ao abrir).
 
 O app só enxerga os arquivos que ele mesmo criou (escopo `drive.file`). Cada aparelho mescla as mudanças
@@ -42,8 +44,8 @@ Formato completo em [docs/DADOS.md](docs/DADOS.md).
 1. No [Google Cloud Console](https://console.cloud.google.com/), no projeto do Riji ou num novo, com a **Google Drive API** ativada.
 2. *Clients* → um cliente **Web application** com a origem `https://alessandrosangalli.github.io` (e `http://localhost:5173`).
    O do Riji serve, se você usar o mesmo projeto.
-3. *Clients* → um cliente **Android** com o pacote `io.github.alessandrosangalli.leitorrusso` e o SHA-1
-   `64:A6:7B:0F:E1:07:69:FE:9C:7D:83:63:BA:B6:8B:A2:D9:63:78:72` (da chave `android/leitor-release.jks`).
+3. *Clients* → um cliente **Android** com o pacote `io.github.alessandrosangalli.bukvar` e o SHA-1
+   `64:A6:7B:0F:E1:07:69:FE:9C:7D:83:63:BA:B6:8B:A2:D9:63:78:72` (da chave `android/bukvar-release.jks`).
 4. No GitHub, *Settings → Secrets and variables → Actions*, o segredo `VITE_GOOGLE_CLIENT_ID` com o id do cliente **Web**.
    Localmente: copie `.env.example` para `.env.local`.
 
@@ -80,12 +82,12 @@ e publicado no Release `dicionario-v1`, de onde o CI o baixa:
 
 ```bash
 .venv/bin/python tools/translate_glosses.py      # ~75 mil definições inglês → português (Argos, ~40 min)
-.venv/bin/python tools/build_dict_app.py         # dict-out/leitor-dict.sqlite e dict-out/web/
+.venv/bin/python tools/build_dict_app.py         # dict-out/bukvar-dict.sqlite e dict-out/web/
 tar -czf dict-web.tar.gz -C dict-out web
 gh release upload dicionario-v1 dict-web.tar.gz --clobber
 ```
 
-`dict-out/leitor-dict.sqlite` é a mesma coisa num SQLite simples, pensado para um futuro plugin do KOReader
+`dict-out/bukvar-dict.sqlite` é a mesma coisa num SQLite simples, pensado para um futuro plugin do KOReader
 (ver [docs/DADOS.md](docs/DADOS.md)).
 
 ## Leitor antigo (servidor Python)

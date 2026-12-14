@@ -9,14 +9,14 @@ export type Voice = { id: string; name: string }
 
 const prefs = {
   get voice() {
-    return localStorage.getItem('leitor.voice') ?? ''
+    return localStorage.getItem('bukvar.voice') ?? ''
   },
   get slow() {
-    return localStorage.getItem('leitor.slow') === '1'
+    return localStorage.getItem('bukvar.slow') === '1'
   },
 }
-export const setVoice = (id: string) => localStorage.setItem('leitor.voice', id)
-export const setSlow = (v: boolean) => localStorage.setItem('leitor.slow', v ? '1' : '0')
+export const setVoice = (id: string) => localStorage.setItem('bukvar.voice', id)
+export const setSlow = (v: boolean) => localStorage.setItem('bukvar.slow', v ? '1' : '0')
 export const getSlow = () => prefs.slow
 export const getVoice = () => prefs.voice
 

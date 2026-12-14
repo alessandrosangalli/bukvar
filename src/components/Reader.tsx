@@ -60,8 +60,8 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
         if (window.innerWidth <= 760) setPanelOpen(false)
       }
     }
-    window.addEventListener('leitor:back', on)
-    return () => window.removeEventListener('leitor:back', on)
+    window.addEventListener('bukvar:back', on)
+    return () => window.removeEventListener('bukvar:back', on)
   }, [panel, panelOpen])
 
   useEffect(() => {

@@ -28,7 +28,7 @@ const same = (a: Record<string, Rec>, b: Record<string, Rec>) => {
 
 export const merge = (a: AppData, b: AppData, now = Date.now()): AppData => ({
   v: Math.max(a.v, b.v),
-  app: 'leitor-russo',
+  app: 'bukvar',
   updatedAt: Math.max(a.updatedAt, b.updatedAt),
   books: mergeRecords(a.books, b.books, now),
   words: mergeRecords(a.words, b.words, now),

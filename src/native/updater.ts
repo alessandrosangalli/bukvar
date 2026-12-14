@@ -34,7 +34,7 @@ export const checkForUpdate = async (force = false) => {
   }
 }
 
-/** Downloads the APK with progress, then shows Android's "Update Leitor de russo?" screen. */
+/** Downloads the APK with progress, then shows Android's "Update Bukvar?" screen. */
 export const installUpdate = async () => {
   const update = useStore.getState().update
   if (!update || update.progress !== null) return
@@ -44,7 +44,7 @@ export const installUpdate = async () => {
     if (p.contentLength > 0) set({ progress: p.bytes / p.contentLength })
   })
   try {
-    const file = await Filesystem.downloadFile({ url: update.url, path: 'leitor-russo-update.apk', directory: Directory.Cache, progress: true })
+    const file = await Filesystem.downloadFile({ url: update.url, path: 'bukvar-update.apk', directory: Directory.Cache, progress: true })
     if (!file.path) throw new Error('download failed')
     set({ progress: 1 })
     await ApkInstaller.install({ path: file.path })

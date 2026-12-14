@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'io.github.alessandrosangalli.leitorrusso',
-  appName: 'Leitor de russo',
+  appId: 'io.github.alessandrosangalli.bukvar',
+  appName: 'Bukvar',
   webDir: 'dist',
   android: {
     backgroundColor: '#f4f2ee',

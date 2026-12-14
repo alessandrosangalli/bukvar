@@ -5,7 +5,7 @@ import { chooseMode } from '../sync'
 /** Primeira abertura: com o Google (Drive) ou só neste aparelho. */
 export const Welcome = () => (
   <main className="welcome">
-    <h1>Leitor de russo</h1>
+    <h1>Bukvar</h1>
     <p>
       Leia PDFs em russo com o layout original. Toque numa palavra para ver a tônica, a gramática e o significado em português; salve palavras e
       revise com flashcards.

@@ -6,7 +6,7 @@ Entradas:
   pymorphy3             completa formas flexionadas que o Wiktionary não lista e ordena os lemas
 
 Saídas (em dict-out/):
-  leitor-dict.sqlite    dicionário canônico, fácil de ler em qualquer linguagem (KOReader: lua-ljsqlite3)
+  bukvar-dict.sqlite    dicionário canônico, fácil de ler em qualquer linguagem (KOReader: lua-ljsqlite3)
   web/meta.json + web/NNN.json   o mesmo conteúdo em pedaços, para o app buscar só o que precisa
 
 Uso: .venv/bin/python tools/build_dict_app.py
@@ -168,7 +168,7 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "web").mkdir(parents=True)
-    db = sqlite3.connect(OUT / "leitor-dict.sqlite")
+    db = sqlite3.connect(OUT / "bukvar-dict.sqlite")
     db.executescript("""
         CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT);
         CREATE TABLE entries (key TEXT, stressed TEXT, pos TEXT, ipa TEXT, audio TEXT,
@@ -216,7 +216,7 @@ def main() -> None:
         {"version": VERSION, "shards": SHARDS, "tags": list(tag_ix)}, ensure_ascii=False))
     gz = sum(len(gzip.compress(p.read_bytes(), 6)) for p in (OUT / "web").glob("*.json"))
     print(f"pedaços: {total / 1e6:.0f} MB ({gz / 1e6:.0f} MB comprimidos); "
-          f"sqlite: {(OUT / 'leitor-dict.sqlite').stat().st_size / 1e6:.0f} MB")
+          f"sqlite: {(OUT / 'bukvar-dict.sqlite').stat().st_size / 1e6:.0f} MB")
 
 
 if __name__ == "__main__":

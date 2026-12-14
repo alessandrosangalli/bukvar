@@ -1,4 +1,4 @@
-package io.github.alessandrosangalli.leitorrusso;
+package io.github.alessandrosangalli.bukvar;
 
 import android.content.Intent;
 import android.net.Uri;
@@ -10,7 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 
 /**
- * Hands a downloaded APK to Android's package installer, which shows its "Atualizar Leitor de russo?" screen.
+ * Hands a downloaded APK to Android's package installer, which shows its "Atualizar Bukvar?" screen.
  * Android always asks the user to confirm installs from outside the Play Store.
  */
 @CapacitorPlugin(name = "ApkInstaller")

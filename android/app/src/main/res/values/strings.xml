@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Leitor de russo</string>
-    <string name="title_activity_main">Leitor de russo</string>
-    <string name="package_name">io.github.alessandrosangalli.leitorrusso</string>
-    <string name="custom_url_scheme">io.github.alessandrosangalli.leitorrusso</string>
+    <string name="app_name">Bukvar</string>
+    <string name="title_activity_main">Bukvar</string>
+    <string name="package_name">io.github.alessandrosangalli.bukvar</string>
+    <string name="custom_url_scheme">io.github.alessandrosangalli.bukvar</string>
 </resources>

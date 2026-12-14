@@ -1,13 +1,13 @@
 # Formato dos dados
 
-Tudo o que o app guarda é um único JSON, `leitor-russo.json`, na pasta **Leitor de russo** do Google Drive
+Tudo o que o app guarda é um único JSON, `bukvar.json`, na pasta **Bukvar** do Google Drive
 (e no IndexedDB de cada aparelho). Os PDFs ficam na mesma pasta. O formato foi pensado para ser lido e
 escrito também fora do app, por exemplo por um plugin do KOReader.
 
 ```jsonc
 {
   "v": 1,
-  "app": "leitor-russo",
+  "app": "bukvar",
   "updatedAt": 1797174767004,            // ms desde 1970
   "books":   { "<id>": Book },
   "words":   { "<id>": Word },           // cada palavra salva é um flashcard
@@ -41,7 +41,7 @@ multiplicados pela facilidade, dia de estudo virando às 4h. Os testes (`srs.tes
 
 ## Dicionário
 
-`tools/build_dict_app.py` gera `dict-out/leitor-dict.sqlite`:
+`tools/build_dict_app.py` gera `dict-out/bukvar-dict.sqlite`:
 
 ```sql
 entries(key, stressed, pos, ipa, audio, senses)  -- senses: JSON [[inglês, português|null], ...]
@@ -53,11 +53,11 @@ Buscar uma palavra: `forms WHERE key = chave ORDER BY rank` dá os lemas, a tôn
 
 ## KOReader (plano)
 
-Um plugin em Lua (`leitor-russo.koplugin`) poderia:
+Um plugin em Lua (`bukvar.koplugin`) poderia:
 
-1. Abrir `leitor-dict.sqlite` com `lua-ljsqlite3` (já vem no KOReader) e responder ao toque numa palavra
+1. Abrir `bukvar-dict.sqlite` com `lua-ljsqlite3` (já vem no KOReader) e responder ao toque numa palavra
    (`onWordLookup` / um `DictQuickLookup` próprio) com tônica, gramática e significado.
-2. Salvar a palavra com a frase em volta num `leitor-russo.json` local, no formato acima.
+2. Salvar a palavra com a frase em volta num `bukvar.json` local, no formato acima.
 3. Sincronizar esse arquivo com o Drive usando a mesma mescla, ou trocá-lo por um arquivo na nuvem que o KOReader
    já sincronize (WebDAV/Dropbox), deixando a mescla para o app.
 4. Revisar os flashcards no próprio Kindle, com `srs.ts` portado para Lua (são umas 80 linhas, sem dependências).

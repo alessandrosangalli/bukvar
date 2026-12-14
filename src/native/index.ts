@@ -8,7 +8,7 @@ export const startNative = () => {
 
   // Voltar fecha o que estiver aberto (painel, tela) antes de sair do app.
   void App.addListener('backButton', () => {
-    const ev = new CustomEvent('leitor:back', { cancelable: true })
+    const ev = new CustomEvent('bukvar:back', { cancelable: true })
     window.dispatchEvent(ev)
     if (ev.defaultPrevented) return
     if (location.hash && location.hash !== '#/' && location.hash !== '#') history.back()

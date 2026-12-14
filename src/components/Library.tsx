@@ -54,7 +54,7 @@ export const Library = () => {
     <main className="lib">
       <div className="lib-head">
         <div>
-          <h1>Leitor de russo</h1>
+          <h1>Bukvar</h1>
           <p className="sub">Seus livros em PDF, do jeito que são, com palavras clicáveis. Funciona offline.</p>
         </div>
         <button className="icon" title="Ajustes" onClick={() => go('/ajustes')}>⚙︎</button>

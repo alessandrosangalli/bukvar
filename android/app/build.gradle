@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "io.github.alessandrosangalli.leitorrusso"
+    namespace = "io.github.alessandrosangalli.bukvar"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.alessandrosangalli.leitorrusso"
+        applicationId "io.github.alessandrosangalli.bukvar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // o CI passa o número da execução: cada APK instala por cima do anterior
@@ -21,7 +21,7 @@ android {
         // Chave fixa para as atualizações instalarem por cima. Fica no repositório de propósito
         // (app pessoal instalado fora da Play Store), como no Riji.
         release {
-            storeFile rootProject.file('leitor-release.jks')
+            storeFile rootProject.file('bukvar-release.jks')
             storePassword 'leitor-release'
             keyAlias 'leitor'
             keyPassword 'leitor-release'

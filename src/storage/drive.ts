@@ -1,6 +1,6 @@
 /**
- * Google Drive: uma pasta "Leitor de russo" no Drive de quem entrou, com o arquivo de dados
- * (leitor-russo.json) e os PDFs dos livros.
+ * Google Drive: uma pasta "Bukvar" no Drive de quem entrou, com o arquivo de dados
+ * (bukvar.json) e os PDFs dos livros.
  *
  * Login pelo Google Identity Services (navegador) ou pelo login nativo (Android), como no Riji.
  * Escopo `drive.file`: o app só enxerga os arquivos que ele mesmo criou.

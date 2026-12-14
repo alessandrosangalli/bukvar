@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Leitor de russo',
-        short_name: 'Leitor',
+        name: 'Bukvar',
+        short_name: 'Bukvar',
         description: 'PDFs em russo com palavras clicáveis, dicionário e flashcards.',
         lang: 'pt-BR',
         display: 'standalone',

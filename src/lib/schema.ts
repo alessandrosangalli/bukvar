@@ -1,5 +1,5 @@
 /**
- * Formato dos dados (o arquivo leitor-russo.json no Google Drive). Documentado em docs/DADOS.md.
+ * Formato dos dados (o arquivo bukvar.json no Google Drive). Documentado em docs/DADOS.md.
  *
  * Cada registro tem `updated` (ms). A sincronização mescla registro a registro: vence o mais
  * recente. Apagar vira `deleted: true` (lápide) para a exclusão chegar aos outros aparelhos.
@@ -74,7 +74,7 @@ export const settingsSchema = z.object({
 
 export const dataSchema = z.object({
   v: z.number().catch(SCHEMA_VERSION),
-  app: z.literal('leitor-russo').catch('leitor-russo'),
+  app: z.literal('bukvar').catch('bukvar'),
   updatedAt: z.number().catch(0),
   books: z.record(z.string(), bookSchema).catch({}),
   words: z.record(z.string(), wordSchema).catch({}),
@@ -92,7 +92,7 @@ export type AppData = z.infer<typeof dataSchema>
 
 export const emptyData = (): AppData => ({
   v: SCHEMA_VERSION,
-  app: 'leitor-russo',
+  app: 'bukvar',
   updatedAt: 0,
   books: {},
   words: {},
@@ -103,7 +103,7 @@ export const emptyData = (): AppData => ({
 
 /** Valida dados vindos de fora (Drive, backup). Lança erro se não for um arquivo do leitor. */
 export const parseData = (raw: unknown): AppData => {
-  if (!raw || typeof raw !== 'object' || !('words' in raw || 'books' in raw)) throw new Error('Arquivo não é do Leitor de russo')
+  if (!raw || typeof raw !== 'object' || !('words' in raw || 'books' in raw)) throw new Error('Arquivo não é do Bukvar')
   return dataSchema.parse(raw)
 }
 

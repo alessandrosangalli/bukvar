@@ -40,14 +40,14 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0.${{ github.run_number }}
-      - run: cp android/app/build/outputs/apk/release/app-release.apk leitor-russo.apk
+      - run: cp android/app/build/outputs/apk/release/app-release.apk bukvar.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Leitor de russo 1.0.${{ github.run_number }}
+          name: Bukvar 1.0.${{ github.run_number }}
           body: |
-            Baixe **leitor-russo.apk** abaixo no celular Android e abra para instalar ou atualizar.
+            Baixe **bukvar.apk** abaixo no celular Android e abra para instalar ou atualizar.
             Gerado a partir de ${{ github.sha }}.
-          files: leitor-russo.apk
+          files: bukvar.apk
           make_latest: true

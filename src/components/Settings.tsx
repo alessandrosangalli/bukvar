@@ -65,7 +65,7 @@ export const Settings = () => {
           <>
             <p>
               Conectado{accountName() ? ` como ${accountName()}` : ''}. Vocabulário, flashcards, progresso e PDFs ficam na pasta
-              <b> Leitor de russo</b> do seu Drive. <SyncBadge />
+              <b> Bukvar</b> do seu Drive. <SyncBadge />
             </p>
             <div className="row">
               <button onClick={() => void syncNow()}>Sincronizar agora</button>
@@ -148,7 +148,7 @@ export const Settings = () => {
           atuais, sem apagar nada. Serve também para trazer os dados do leitor antigo (tools/exportar_legado.py).
         </p>
         <div className="row">
-          <button onClick={() => void saveFile('leitor-russo-backup.json', JSON.stringify(useStore.getState().data, null, 1), 'application/json')}>
+          <button onClick={() => void saveFile('bukvar-backup.json', JSON.stringify(useStore.getState().data, null, 1), 'application/json')}>
             Exportar
           </button>
           <button onClick={() => fileInput.current?.click()}>Importar…</button>

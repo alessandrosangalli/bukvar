@@ -1,4 +1,4 @@
-package io.github.alessandrosangalli.leitorrusso;
+package io.github.alessandrosangalli.bukvar;
 
 import android.content.Intent;
 import android.os.Bundle;

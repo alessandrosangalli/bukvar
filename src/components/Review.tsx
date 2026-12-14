@@ -35,7 +35,7 @@ export const Review = () => {
   const data = useStore((s) => s.data)
   const [tick, setTick] = useState(0)
   const [shown, setShown] = useState(false)
-  const [auto, setAuto] = useState(() => localStorage.getItem('leitor.autoAudio') !== '0')
+  const [auto, setAuto] = useState(() => localStorage.getItem('bukvar.autoAudio') !== '0')
   const [slow, setSlowState] = useState(getSlow())
   // "agora" só muda ao responder: a fila não pula sozinha enquanto o cartão está na tela
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,7 +108,7 @@ export const Review = () => {
               type="checkbox"
               checked={auto}
               onChange={(e) => {
-                localStorage.setItem('leitor.autoAudio', e.target.checked ? '1' : '0')
+                localStorage.setItem('bukvar.autoAudio', e.target.checked ? '1' : '0')
                 setAuto(e.target.checked)
               }}
             />{' '}

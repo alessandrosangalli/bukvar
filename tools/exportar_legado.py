@@ -31,7 +31,7 @@ def main(out: str) -> None:
     db = sqlite3.connect(ROOT / "data/app.db")
     db.row_factory = sqlite3.Row
     now = int(time.time() * 1000)
-    data = {"v": 1, "app": "leitor-russo", "updatedAt": now, "books": {}, "words": {}, "mine": {}, "reviews": {},
+    data = {"v": 1, "app": "bukvar", "updatedAt": now, "books": {}, "words": {}, "mine": {}, "reviews": {},
             "settings": {"newLimit": 20, "updated": 0}}
     for b in db.execute("SELECT * FROM books"):
         data["books"][b["id"]] = {
