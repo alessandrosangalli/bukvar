@@ -189,7 +189,7 @@ button:disabled { opacity: .55; cursor: default; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
 .dot.ok { background: #2e8b46; } .dot.busy { background: #b8860b; } .dot.bad { background: #c4462b; }
 .book .t .xfer { color: var(--accent); }
-.page-head { position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top); }
+.page-head { position: sticky; top: 0; z-index: 5; }
 .topbar .title { min-width: 0; }
 .update-bar { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; background: var(--accent-soft); font-size: 14px; }
 .update-bar span { flex: 1; }
@@ -242,3 +242,21 @@ button:disabled { opacity: .55; cursor: default; }
   .review .topbar .group { flex-wrap: wrap; }
 }
 .card .big button.icon, .card .ctx button.icon { font-size: 15px; vertical-align: middle; font-family: system-ui, sans-serif; }
+
+/* ------------------------------------------- barras do sistema (edge-to-edge)
+   O Android 15+ desenha o app por baixo da barra de status e da de navegação.
+   O fundo do cabeçalho continua por trás da barra de status, mas o conteúdo
+   desce a altura dela (e desvia do recorte da câmera na horizontal).
+   Fica no fim do arquivo para nenhuma regra de .topbar sobrescrever. */
+.topbar.page-head {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
+}
+@media (max-width: 760px) {
+  .topbar.page-head {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    padding-left: calc(env(safe-area-inset-left, 0px) + 8px);
+    padding-right: calc(env(safe-area-inset-right, 0px) + 8px);
+  }
+}
