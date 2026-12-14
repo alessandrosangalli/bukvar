@@ -11,6 +11,7 @@ import { getSlow, listVoices, setSlow, setVoice, getVoice, type Voice } from '..
 import { patchBook, useStore } from '../store'
 import { getPdf } from '../sync'
 import { SelectionPanel, WordPanel } from './WordPanel'
+import { attachTextSelection } from '../lib/textSelection'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 const ASSETS = `${import.meta.env.BASE_URL}pdfjs/`
@@ -28,6 +29,7 @@ type PageSlot = {
   rendering: boolean
   model: TextModel | null
   task: pdfjs.RenderTask | null
+  detachSel?: () => void
 }
 
 export const Reader = ({ id, page: askPage }: { id: string; page: number | null }) => {
@@ -115,6 +117,7 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
         await textLayer.render()
         if (g !== gen || disposed) return
         p.model = buildModel(tl)
+        p.detachSel = attachTextSelection(tl)
         p.rendered = true
       } catch (e) {
         if ((e as Error)?.name !== 'RenderingCancelledException') console.error(e)
@@ -126,6 +129,8 @@ export const Reader = ({ id, page: askPage }: { id: string; page: number | null 
 
     const unrender = (p: PageSlot) => {
       p.task?.cancel()
+      p.detachSel?.()
+      p.detachSel = undefined
       p.div.querySelectorAll('canvas, .textLayer').forEach((el) => el.remove())
       p.rendered = false
       p.rendering = false
