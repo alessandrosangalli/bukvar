@@ -7,7 +7,7 @@ import { lookup, shortMeaning } from './lib/dict'
 import { emptyData, mineKey, type AppData, type Book, type Mine, type Word } from './lib/schema'
 import { newSrs, schedule, type Grade } from './lib/srs'
 import { merge } from './lib/merge'
-import { lastReview } from './lib/queue'
+import { lastReview, withMemory } from './lib/queue'
 import { hasCyr, key, normSentence, uid } from './lib/text'
 import { translate } from './services/translate'
 import { idbDel, idbSet } from './storage/idb'
@@ -172,7 +172,7 @@ export const answer = (wordId: string, grade: Grade) =>
     const w = d.words[wordId]
     if (!w) return
     const before = w.srs
-    w.srs = schedule(before, grade, now)
+    w.srs = schedule(withMemory(d, w, now), grade, now, { retention: d.settings.retention })
     w.updated = now
     const id = uid()
     d.reviews[id] = { id, wordId, ts: now, grade, wasNew: before.state === 'new', before, updated: now }
@@ -197,7 +197,13 @@ export const resetCard = (id: string) =>
 
 export const setNewLimit = (n: number) =>
   commit((d, now) => {
-    d.settings = { newLimit: Math.max(0, Math.min(999, Math.round(n) || 0)), updated: now }
+    d.settings = { ...d.settings, newLimit: Math.max(0, Math.min(999, Math.round(n) || 0)), updated: now }
+  })
+
+/** Retenção desejada (0,8–0,97): mais alta, mais revisões; mais baixa, mais esquecimento. */
+export const setRetention = (r: number) =>
+  commit((d, now) => {
+    d.settings = { ...d.settings, retention: Math.max(0.8, Math.min(0.97, Math.round(r * 100) / 100 || 0.9)), updated: now }
   })
 
 /** Junta um backup (ou o export do leitor antigo) aos dados atuais. */

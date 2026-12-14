@@ -23,8 +23,9 @@ Todo registro tem `updated` (ms). Para apagar, o registro fica com `"deleted": t
 |---|---|
 | Book | `id`, `title`, `driveId` (PDF no Drive), `size`, `page`, `zoom`, `added` |
 | Word | `id`, `lemma`, `form` (como estava no texto), `stressed`, `meaning`, `sentence`, `sentencePt`, `bookId`, `page`, `created`, `srs` |
-| srs | `state` (`new` · `learning` · `relearning` · `review`), `due` (ms), `ivl` (dias), `ease`, `step`, `reps`, `lapses` |
+| srs | `state` (`new` · `learning` · `relearning` · `review`), `due` (ms), `ivl` (dias), `step`, `reps`, `lapses`, `s` (estabilidade, dias), `d` (dificuldade, 1–10), `last` (ms da última resposta); `ease` só em cartões de antes do FSRS |
 | Review | `id`, `wordId`, `ts`, `grade` (1–4), `wasNew`, `before` (o `srs` anterior) |
+| Settings | `newLimit` (novas por dia), `retention` (retenção desejada, 0,8–0,97; padrão 0,9) |
 | Mine | `kind` (`word` · `sentence`), `key`, `text`, `original` |
 
 **Chave** de uma palavra: minúsculas, sem acento tônico (U+0301, U+0300), `ё` → `е`. Frase: a mesma coisa com os espaços colapsados.
@@ -36,8 +37,14 @@ de volta se algo mudou. Ver `src/lib/merge.ts`. Um cliente novo só precisa segu
 
 ## Agendador (flashcards)
 
-`src/lib/srs.ts`, estilo Anki (SM-2): passos de 1 e 10 min, reaprendizado de 10 min, intervalos em dias
-multiplicados pela facilidade, dia de estudo virando às 4h. Os testes (`srs.test.ts`) comparam com o servidor Python antigo.
+`src/lib/srs.ts`, FSRS-6 com os parâmetros padrão (o agendador do Anki desde a 23.10), seguindo o py-fsrs:
+cada cartão tem estabilidade `s` e dificuldade `d`, e volta quando a chance de lembrar cai à retenção desejada.
+Passos de 1 e 10 min, reaprendizado de 10 min, fuzz do py-fsrs, Difícil < Bom < Fácil como no Anki, dia de estudo virando às 4h.
+Os testes (`srs.test.ts`) comparam a memória e os intervalos com casos gerados a partir das fórmulas do py-fsrs.
+
+Cartões de antes do FSRS (sem `s`) ganham memória na primeira resposta (`withMemory` em `src/lib/queue.ts`):
+ela é refeita pelo histórico de `Review` desde a última vez que o cartão estava novo; sem histórico,
+`s` ≈ intervalo e `d` vem da facilidade. As datas já marcadas não mudam.
 
 ## Dicionário
 
@@ -60,4 +67,4 @@ Um plugin em Lua (`bukvar.koplugin`) poderia:
 2. Salvar a palavra com a frase em volta num `bukvar.json` local, no formato acima.
 3. Sincronizar esse arquivo com o Drive usando a mesma mescla, ou trocá-lo por um arquivo na nuvem que o KOReader
    já sincronize (WebDAV/Dropbox), deixando a mescla para o app.
-4. Revisar os flashcards no próprio Kindle, com `srs.ts` portado para Lua (são umas 80 linhas, sem dependências).
+4. Revisar os flashcards no próprio Kindle, com `srs.ts` portado para Lua (umas 150 linhas, sem dependências).

@@ -1,6 +1,6 @@
 /** Fila de flashcards (portada de review_next/queue_counts do servidor). Funções puras. */
 import type { AppData, Word } from './schema'
-import { dayStart, LEARN_AHEAD } from './srs'
+import { dayStart, fromSm2, LEARN_AHEAD, replay, type Srs } from './srs'
 
 const live = (d: AppData) => Object.values(d.words).filter((w) => !w.deleted)
 const liveReviews = (d: AppData) => Object.values(d.reviews).filter((r) => !r.deleted)
@@ -42,3 +42,21 @@ export const nextCard = (d: AppData, now: number): { card: Word | null; counts: 
 
 /** A última resposta (para desfazer). */
 export const lastReview = (d: AppData) => liveReviews(d).sort((a, b) => b.ts - a.ts)[0] ?? null
+
+/**
+ * O `srs` do cartão com a memória do FSRS preenchida. Cartões de antes do FSRS (sem `s`) têm a
+ * memória refeita pelo histórico de respostas desde a última vez que estavam novos; sem histórico,
+ * ela é estimada pelo intervalo e pela facilidade do SM-2. Datas e estado do cartão não mudam.
+ */
+export const withMemory = (d: AppData, w: Word, now: number): Srs => {
+  const c = w.srs
+  if (c.state === 'new' || (c.s != null && c.d != null)) return c
+  const hist = liveReviews(d)
+    .filter((r) => r.wordId === w.id)
+    .sort((a, b) => a.ts - b.ts)
+  let start = -1
+  hist.forEach((r, i) => r.wasNew && (start = i))
+  if (start < 0) return fromSm2(c, now)
+  const m = replay(hist.slice(start))
+  return m.s == null ? fromSm2(c, now) : { ...c, ...m }
+}

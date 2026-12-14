@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { nextCard } from '../lib/queue'
+import { nextCard, withMemory } from '../lib/queue'
 import { preview, type Grade } from '../lib/srs'
 import { plain } from '../lib/text'
 import { back, go } from '../router'
@@ -89,7 +89,7 @@ export const Review = () => {
 
   const meaningMine = card ? getMine(data, 'word', card.lemma) : null
   const sentMine = card?.sentence ? getMine(data, 'sentence', card.sentence) : null
-  const p = card ? preview(card.srs, now) : null
+  const p = card ? preview(withMemory(data, card, now), now, data.settings.retention) : null
 
   return (
     <div className="review">

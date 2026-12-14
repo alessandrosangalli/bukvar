@@ -12,10 +12,15 @@ const srs = z.object({
   state: z.enum(['new', 'learning', 'relearning', 'review']).catch('new'),
   due: z.number().catch(0),
   ivl: z.number().catch(0),
-  ease: z.number().catch(2.5),
   step: z.number().catch(0),
   reps: z.number().catch(0),
   lapses: z.number().catch(0),
+  /** memória do FSRS: estabilidade (dias), dificuldade (1–10), última resposta (ms) */
+  s: z.number().nullish().catch(null),
+  d: z.number().nullish().catch(null),
+  last: z.number().nullish().catch(null),
+  /** facilidade do antigo SM-2 (cartões de antes do FSRS) */
+  ease: z.number().optional().catch(undefined),
 })
 
 const base = { updated: z.number().catch(0), deleted: z.boolean().optional() }
@@ -69,6 +74,8 @@ export const reviewSchema = z.object({
 
 export const settingsSchema = z.object({
   newLimit: z.number().catch(20),
+  /** retenção desejada do FSRS: a chance de lembrar quando o cartão volta */
+  retention: z.number().min(0.7).max(0.99).catch(0.9),
   updated: z.number().catch(0),
 })
 
@@ -80,7 +87,7 @@ export const dataSchema = z.object({
   words: z.record(z.string(), wordSchema).catch({}),
   mine: z.record(z.string(), mineSchema).catch({}),
   reviews: z.record(z.string(), reviewSchema).catch({}),
-  settings: settingsSchema.catch({ newLimit: 20, updated: 0 }),
+  settings: settingsSchema.catch({ newLimit: 20, retention: 0.9, updated: 0 }),
 })
 
 export type Book = z.infer<typeof bookSchema>
@@ -98,7 +105,7 @@ export const emptyData = (): AppData => ({
   words: {},
   mine: {},
   reviews: {},
-  settings: { newLimit: 20, updated: 0 },
+  settings: { newLimit: 20, retention: 0.9, updated: 0 },
 })
 
 /** Valida dados vindos de fora (Drive, backup). Lança erro se não for um arquivo do leitor. */

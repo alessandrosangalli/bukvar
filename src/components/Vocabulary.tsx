@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ankiCsv } from '../lib/anki'
 import type { Word } from '../lib/schema'
-import { statusLabel } from '../lib/srs'
+import { recallChance, statusLabel } from '../lib/srs'
 import { fold } from '../lib/text'
 import { back } from '../router'
 import { saveFile } from '../services/files'
@@ -115,6 +115,7 @@ export const Vocabulary = () => {
         <div className="wcards">
           {list.map((w) => {
             const st = statusLabel(w.srs, now)
+            const r = recallChance(w.srs, now)
             return (
               <div className="wcard" key={w.id}>
                 <input
@@ -131,7 +132,12 @@ export const Vocabulary = () => {
                   <b className="w">{w.stressed || w.lemma}</b> {w.form && <small className="muted">{w.form}</small>}
                 </div>
                 <div>
-                  <span className={`st ${st.cls}`}>{st.text}</span>{' '}
+                  <span
+                    className={`st ${st.cls}`}
+                    title={r == null ? undefined : `Chance de lembrar hoje: ${Math.round(r * 100)}% · erros: ${w.srs.lapses}`}
+                  >
+                    {st.text}
+                  </span>{' '}
                   <button
                     className="icon"
                     title="Excluir"

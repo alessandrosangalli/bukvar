@@ -7,13 +7,14 @@ import { saveFile } from '../services/files'
 import { getSlow, getVoice, listVoices, say, setSlow, setVoice, type Voice } from '../services/speech'
 import { engine, engineName, translate } from '../services/translate'
 import { accountName } from '../storage/drive'
-import { importData, setNewLimit, toast, useStore } from '../store'
+import { importData, setNewLimit, setRetention, toast, useStore } from '../store'
 import { connectGoogle, disconnectGoogle, syncNow } from '../sync'
 import { SyncBadge } from './SyncBadge'
 
 export const Settings = () => {
   const mode = useStore((s) => s.mode)
   const newLimit = useStore((s) => s.data.settings.newLimit)
+  const retention = useStore((s) => s.data.settings.retention)
   const [voices, setVoices] = useState<Voice[]>([])
   const [voice, setV] = useState(getVoice())
   const [slow, setS] = useState(getSlow())
@@ -139,6 +140,20 @@ export const Settings = () => {
           Palavras novas por dia{' '}
           <input type="number" min={0} max={999} style={{ width: 70 }} value={newLimit} onChange={(e) => setNewLimit(Number(e.target.value))} />
         </label>
+        <label>
+          Retenção desejada{' '}
+          <select value={retention} onChange={(e) => setRetention(Number(e.target.value))}>
+            {[0.8, 0.85, 0.9, 0.93, 0.95, 0.97].map((r) => (
+              <option key={r} value={r}>
+                {Math.round(r * 100)}%{r === 0.9 ? ' (recomendado)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="note">
+          O agendador (FSRS, o mesmo do Anki) traz cada palavra de volta quando a chance de você lembrar dela cai para essa porcentagem.
+          Subir de 90% para 95% quase dobra as revisões; descer economiza tempo, mas você esquece mais.
+        </p>
       </section>
 
       <section>

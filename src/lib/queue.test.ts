@@ -25,12 +25,12 @@ describe('fila de flashcards', () => {
     expect(nextCard(d, now).card!.id).toBe('r1')
     const noReview = { ...d, words: { ...d.words, r1: { ...d.words.r1!, deleted: true } } }
     expect(nextCard(noReview, now).card!.id).toBe('n1')
-    const noNew = { ...noReview, settings: { newLimit: 0, updated: 0 } }
+    const noNew = { ...noReview, settings: { newLimit: 0, retention: 0.9, updated: 0 } }
     expect(nextCard(noNew, now).card!.id).toBe('l1')
   })
 
   it('respeita o limite de novas por dia', () => {
-    const done = { ...d, settings: { newLimit: 1, updated: 0 }, reviews: { x: { id: 'x', wordId: 'n0', ts: now - 1000, grade: 3, wasNew: true, before: newSrs(), updated: 0 } } }
+    const done = { ...d, settings: { newLimit: 1, retention: 0.9, updated: 0 }, reviews: { x: { id: 'x', wordId: 'n0', ts: now - 1000, grade: 3, wasNew: true, before: newSrs(), updated: 0 } } }
     expect(counts(done, now).new).toBe(0)
   })
 
