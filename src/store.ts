@@ -7,9 +7,9 @@ import { lookup, shortMeaning } from './lib/dict'
 import { emptyData, mineKey, type AppData, type Book, type Mine, type Word } from './lib/schema'
 import { newSrs, schedule, type Grade } from './lib/srs'
 import { merge } from './lib/merge'
-import { lastReview, withMemory } from './lib/queue'
+import { lastReview, pendingSentences, withMemory } from './lib/queue'
 import { hasCyr, key, normSentence, uid } from './lib/text'
-import { translate } from './services/translate'
+import { engine, translate } from './services/translate'
 import { idbDel, idbSet } from './storage/idb'
 
 export type Mode = 'local' | 'google'
@@ -207,7 +207,34 @@ export const setRetention = (r: number) =>
   })
 
 /** Junta um backup (ou o export do leitor antigo) aos dados atuais. */
-export const importData = (incoming: AppData) =>
-  commit((d) => {
+export const importData = (incoming: AppData) => {
+  const d = commit((d) => {
     Object.assign(d, merge(d, incoming))
   })
+  void fillSentenceTranslations()
+  return d
+}
+
+let filling = false
+/**
+ * Traduz, no aparelho e em segundo plano, as frases das palavras que chegaram sem tradução (salvas no Kindle).
+ * Usa as suas traduções de frases primeiro. Sem tradutor disponível, tenta de novo na próxima importação ou
+ * sincronização.
+ */
+export const fillSentenceTranslations = async (limit = 40) => {
+  if (filling || !engine()) return
+  filling = true
+  try {
+    for (const w of pendingSentences(useStore.getState().data).slice(0, limit)) {
+      const sentence = w.sentence!
+      const pt = getMine(useStore.getState().data, 'sentence', sentence) ?? (await translate(sentence).catch(() => null))
+      if (!pt) break
+      commit((d, now) => {
+        const x = d.words[w.id]
+        if (x && !x.deleted && x.sentence === sentence && !x.sentencePt?.trim()) d.words[w.id] = { ...x, sentencePt: pt, updated: now }
+      })
+    }
+  } finally {
+    filling = false
+  }
+}

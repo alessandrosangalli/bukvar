@@ -60,3 +60,10 @@ export const withMemory = (d: AppData, w: Word, now: number): Srs => {
   const m = replay(hist.slice(start))
   return m.s == null ? fromSm2(c, now) : { ...c, ...m }
 }
+
+/**
+ * Palavras com frase e sem a tradução dela: as salvas no Kindle (KOReader), que não traduz para o português
+ * offline. O app completa no aparelho (fillSentenceTranslations em store.ts).
+ */
+export const pendingSentences = (d: AppData) =>
+  live(d).filter((w) => !!w.sentence?.trim() && !w.sentencePt?.trim())

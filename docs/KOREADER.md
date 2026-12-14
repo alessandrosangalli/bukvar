@@ -221,10 +221,12 @@ Cada etapa é usável sozinha.
    `startSdcv`/`showDict` da instância do `ReaderDictionary`) e registra o suporte ao russo (`onWordLookup` devolve
    os lemas aos outros dicionários); essa ligação está testada só com imitações dos módulos do KOReader.
    Instalação: copiar `bukvar.koplugin/` para `koreader/plugins/` e o SQLite para `koreader/bukvar/`.
-2. **Salvar palavras.** Botão *Salvar no Bukvar* no popup (`addToDictButtons`) com a frase em volta; grava no
-   `bukvar.json` local no formato do app (mesma regra de duplicata do `saveWord`: mesmo lema e mesmo livro).
-   Botão *Frase para traduzir depois* no menu de destaque. Troca de arquivo por USB com o backup do app.
-   No app: traduzir `sentencePt` pendentes depois de importar ou sincronizar. *2 dias.*
+2. **Salvar palavras — feito.** Botão *★ Salvar no Bukvar* no popup (`addToDictButtons`), com a frase do livro
+   (contexto do KOReader recortado pela mesma regra do `sentenceAround` do app) e a página; grava no `bukvar.json`
+   local no formato do app (mesma regra de duplicata do `saveWord`), com troca atômica do arquivo; *Palavras salvas*
+   no menu. O app traduz sozinho as frases que chegam sem tradução (`fillSentenceTranslations`, depois de importar
+   ou sincronizar). Testado no KOReader de verdade (`spec/e2e-save.sh`) e o arquivo gravado é testado no app
+   (`src/lib/koreader.test.ts`).
 3. **Revisão no Kindle.** Fila (`src/lib/queue.ts`: `counts`, `nextCard`, `withMemory`, ~60 linhas) e uma tela por
    cartão com os quatro botões e o tempo de cada um (`preview`). O agendador já está pronto (`bukvar_srs.lua`).
    Grava `Review` como o app, para o desfazer e a contagem do dia baterem. *2–3 dias.*

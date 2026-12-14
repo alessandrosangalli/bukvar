@@ -11,7 +11,7 @@ import { driveConfigured } from './env'
 import { merge, sameContent } from './lib/merge'
 import { emptyData, parseData } from './lib/schema'
 import { isNative } from './platform'
-import { patchBook, useStore, type Mode, type SyncState } from './store'
+import { fillSentenceTranslations, patchBook, useStore, type Mode, type SyncState } from './store'
 import * as drive from './storage/drive'
 import { idbDel, idbGet, idbKeys, idbSet } from './storage/idb'
 
@@ -65,6 +65,8 @@ export const syncNow = async () => {
       const now = useStore.getState().data
       const next = now === local ? merged : merge(now, merged)
       useStore.setState({ data: next })
+      // palavras vindas do Kindle chegam sem a tradução da frase
+      void fillSentenceTranslations()
     }
     if (!remote || !sameContent(merged, remote)) {
       const toPush = useStore.getState().data
