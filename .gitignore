@@ -11,6 +11,7 @@ coverage
 public/dict
 public/pdfjs
 dict-out
+stardict-out
 # leitor antigo (Python): dados pessoais, modelos e livros ficam fora do git
 .venv
 data/

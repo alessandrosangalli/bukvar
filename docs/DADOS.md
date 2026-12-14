@@ -60,6 +60,8 @@ Buscar uma palavra: `forms WHERE key = chave ORDER BY rank` dá os lemas, a tôn
 
 ## KOReader (plano)
 
+Estudo completo e etapas em `docs/KOREADER.md`; o plugin tem repositório próprio, [bukvar.koplugin](https://github.com/alessandrosangalli/bukvar.koplugin), onde o agendador e a mescla já estão portados.
+
 Um plugin em Lua (`bukvar.koplugin`) poderia:
 
 1. Abrir `bukvar-dict.sqlite` com `lua-ljsqlite3` (já vem no KOReader) e responder ao toque numa palavra
