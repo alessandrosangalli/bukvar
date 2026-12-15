@@ -245,7 +245,10 @@ Cada etapa é usável sozinha.
    seleção) cria um cartão `kind: "sentence"`: na frente a frase com a tônica de cada palavra, no verso a IPA da
    frase (juntando a de cada palavra, `src/lib/sentence.ts` = `Dict:stressSentence`) e a tradução (do tradutor do
    KOReader com o Wi-Fi ligado; senão o app traduz ao sincronizar). Mesma fila e agendador das palavras.
-6. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
+6. **Palavras do baralho sublinhadas na página — feito (14/12/2026).** Estudo e decisões na seção 9; no plugin,
+   `bukvar_marks.lua` (regras, testadas em `spec/run.lua`) e `bukvar_marksui.lua` (varredura e desenho), testado no
+   KOReader de verdade em HTML e PDF (`spec/e2e-marks.sh`), com e sem o índice `ix_fl`.
+7. Depois: casar livros com o app (progresso de leitura), suas traduções (`mine`) editáveis no Kindle, ações no
    Dispatcher (gesto para "revisar agora"), empacotar o plugin num Release.
 
 ## 7. Onde está o plugin
@@ -303,9 +306,90 @@ páli e inglês; não há nada de tônica do russo (só livros com acentos posto
   pinyin), com a tônica da tabela `forms` e pulando homógrafos ambíguos (`за́мок`/`замо́к`). Não existe para russo em
   lugar nenhum do KOReader, e é a maior dor de quem lê russo.
 - **Um toque só**: tocar → tônica, gramática e sentido no popup → *Salvar* (a frase vai junto, sem selecionar nada).
-- **Palavras salvas destacadas** nos livros seguintes (o Readuet cobra por isso).
+- **Palavras salvas destacadas** nos livros seguintes (o Readuet cobra por isso). Estudo e protótipo na seção 9.
 - **Login no Drive com código** (google.com/device no celular), sem copiar tokens à mão como o `gdrive.koplugin`.
 - Revisão no e-ink com os quatro botões e o tempo de cada um, e contagem do dia no menu.
+
+## 9. Palavras do baralho sublinhadas na página (feito)
+
+Ideia: ao ler, as palavras que já estão no baralho aparecem sublinhadas, **em qualquer forma** (`книгу` marca
+`книга`), com o traço dizendo o estado do cartão. O reencontro no texto é a revisão mais barata que existe, e
+nenhum plugin faz isso para russo. Estudo de 14/12/2026 no KOReader v2026.07.1, com um protótipo que rodou no
+KOReader de verdade (Linux, tela emulada de 1072×1448): um livro em HTML e um PDF russos (o de `books/`) e um
+baralho falso de 1.494 lemas. **Conclusão: dá para fazer, nos dois formatos, sem mexer no KOReader.**
+
+### Como funciona
+
+- **Desenho**: `self.view:registerViewModule("bukvar", widget)`. O `ReaderView:paintTo` chama `widget:paintTo(bb, x, y)`
+  em toda repintura, depois do texto e dos destaques do próprio KOReader. Basta pintar retângulos finos (`bb:paintRect`)
+  sob as caixas das palavras. Nada é gravado nas anotações do livro, então não suja os destaques da pessoa.
+- **Palavras da página, EPUB/HTML/FB2** (CRE): andar de palavra em palavra a partir de `_document:getXPointer()` com
+  `getNextVisibleWordStart`/`getNextVisibleWordEnd`, parar quando `isXPointerInCurrentPage` falha, e pegar o texto com
+  `getTextFromXPointers`. Para as que casam, `document:getScreenBoxesFromPositions(pos0, pos1, true)` dá as caixas na
+  tela (duas quando a palavra é hifenizada entre linhas, e o protótipo sublinhou as duas metades certo).
+- **Palavras da página, PDF/DjVu**: `document:getTextBoxes(page)` devolve as linhas com as palavras e as caixas em
+  coordenadas da página; `self.view:pageToScreenTransform(page, rect)` leva à tela (é o que o `drawPageSavedHighlight`
+  faz). A palavra vem com a pontuação grudada: recortar a parte cirílica antes de buscar.
+- **Quando recalcular**: ao mudar de página (`onPageUpdate`/`onPosUpdate`), ao mudar fonte ou margens (o CRE
+  repagina) e ao salvar uma palavra. Guardar as caixas por página e só pintar no `paintTo`.
+
+### Medições (PC; o Kindle é mais lento, ver abaixo)
+
+| Etapa por página | EPUB (~125 palavras) | PDF (~350 palavras) |
+|---|---|---|
+| Achar as palavras e o texto | 3–5 ms | 2–3 ms (`getTextBoxes`) |
+| Caixas na tela das que casam | ≤ 1 ms | ≈ 0 |
+| Buscar o lema de cada palavra no SQLite (`forms WHERE key = ?`), cache em memória | 22–55 ms | 35–95 ms; ~3 ms quando o disco já está em cache |
+
+O único custo de verdade é **buscar o lema palavra por palavra**: no PC, um acesso aleatório num arquivo de 220 MB
+por palavra nova. No Kindle (ARM lento e flash), isso pode chegar a centenas de milissegundos nas primeiras páginas.
+As outras etapas, mesmo 20× mais lentas, ficam perto de 100 ms.
+
+**Saída: inverter a busca.** Em vez de perguntar o lema de cada palavra da página, carregar ao abrir o livro
+**todas as formas dos lemas do baralho** num conjunto em memória. Aí cada palavra da página vira uma consulta a uma
+tabela Lua, sem SQLite.
+Para 1.494 lemas são 21.624 formas, carregadas em 40 ms no PC. Isso pede um índice novo no dicionário,
+`CREATE INDEX ix_fl ON forms(lemma_key)` em `tools/build_dict_app.py`: +34 MB no SQLite (+7 MB no download
+compactado), com o Kindle tendo GB livres. Ao salvar uma palavra, as formas dela entram no conjunto.
+
+Homógrafos: `стали` é forma de `стать` e de `сталь`; com `сталь` no baralho, `стали` sai sublinhada mesmo quando é o
+verbo. Aceitável (o popup mostra as duas análises); se incomodar, sublinhar com traço mais fraco as formas ambíguas.
+
+### Desenho na página (decisões a tomar)
+
+- **Traço pelo estado do cartão** (e-ink não tem cor): pontilhado para nova/aprendendo, contínuo fino para revisão,
+  nada para madura (configurável), para não encher a página. O protótipo usou pontilhado de 2 px, legível.
+- **No PDF o traço tem de descer 2–3 px**: as caixas do PDF são justas, e o traço na borda delas cai sobre as letras
+  com perna (`у`, `р`, `д`). No EPUB a caixa já inclui o espaço da linha.
+- **Tocar na palavra sublinhada** já abre o popup normal (o resultado do Bukvar vem no topo). Acrescentar nele o
+  estado do cartão: quando volta à revisão e a frase em que foi salva.
+- **Menu**: *Sublinhar palavras do baralho* (liga/desliga), ligado por padrão.
+
+### Riscos e o que falta testar
+
+- **Velocidade no Kindle**: as medições são do PC. Medir num aparelho de verdade o caminho invertido (carregar as
+  formas ao abrir o livro e consultar a tabela).
+- **Modos não testados**: rolagem contínua (CRE em `scroll`, e PDF com duas páginas na tela, que precisa de
+  `getCurrentPageList` em vez de `getCurrentPage`), duas colunas, e PDF com refluxo (`text_wrap`).
+- **Primeira palavra da página**: quando ela é a metade de uma hifenização que vem da página anterior (`-ция`), o
+  pedaço não casa com nada e fica sem traço. Aceitável.
+- **Contar os reencontros** ("vista 12 vezes em 3 livros") muda o contrato do `bukvar.json` (`docs/DADOS.md`) e a
+  mescla. Fica para uma segunda etapa, e não mexe no FSRS: ver no texto não é o mesmo que lembrar.
+
+### Como ficou (14/12/2026)
+
+- **Dicionário**: `tools/add_ipa.py` (último passo do build) e `tools/build_dict_app.py` criam o índice `ix_fl`. O
+  plugin vê se ele existe; sem ele (o `bukvar-dict.sqlite` do Release `dicionario-v2` de antes), cai na busca palavra
+  por palavra com cache. Não muda `meta.version`: o arquivo antigo continua válido e o atualizador não força download.
+  **Falta subir o arquivo novo para o Release.**
+- **Plugin**: as formas do baralho são carregadas na primeira página e recarregadas só para os lemas que mudaram
+  quando o `bukvar.json` muda (salvar, revisar, sincronizar; o plugin compara data e tamanho do arquivo). Traço:
+  pontilhado preto (nova/aprendendo), contínuo cinza (em revisão), nenhum (aprendida, intervalo ≥ 21 dias). No PDF o
+  traço desce 2 px. Item de menu *Sublinhar palavras do baralho*, ligado por padrão. O popup ganhou a linha
+  "★ No seu baralho: em revisão · volta em 3 dias".
+- **Limitações conhecidas**: no PDF, a caixa da palavra inclui a pontuação grudada (o traço passa sob o ponto de
+  `замке.`). A rolagem contínua e o PDF com refluxo têm código, mas não foram testados. A velocidade no Kindle não
+  foi medida.
 
 ## Referências
 

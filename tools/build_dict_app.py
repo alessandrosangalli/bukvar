@@ -187,7 +187,8 @@ def main() -> None:
     db.executemany("INSERT INTO forms VALUES (?,?,?,?,?)", [
         (fk, lk, r, f["s"], json.dumps(f["t"], ensure_ascii=False))
         for fk, lst in by_form.items() for r, (lk, f) in enumerate(lst)])
-    db.executescript("CREATE INDEX ix_e ON entries(key); CREATE INDEX ix_f ON forms(key); VACUUM;")
+    db.executescript("CREATE INDEX ix_e ON entries(key); CREATE INDEX ix_f ON forms(key); "
+                     "CREATE INDEX ix_fl ON forms(lemma_key); VACUUM;")
     db.close()
 
     # ------------------------------------------------------------- pedaços

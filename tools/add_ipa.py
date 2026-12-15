@@ -1,6 +1,6 @@
 """Acrescenta a pronúncia (IPA) de cada forma ao dicionário do app (tools/ru_ipa.py).
 
-- SQLite: coluna `forms.ipa` (NULL quando a forma não tem tônica conhecida).
+- SQLite: coluna `forms.ipa` (NULL quando a forma não tem tônica conhecida) e o índice `ix_fl` (formas de um lema).
 - Pedaços JSON (web/NNN.json): 4º elemento de cada forma, `[lema, tônica, etiquetas, ipa]` (ausente sem IPA).
   Versões antigas do app ignoram o 4º elemento.
 
@@ -65,6 +65,8 @@ def add_ipa(db_path: Path, web: Path | None) -> None:
     db.execute("INSERT OR REPLACE INTO meta VALUES ('version', ?)", (str(VERSION),))
     db.execute("INSERT OR REPLACE INTO meta VALUES ('ipa', ?)",
                ("forms.ipa: pronúncia gerada por tools/ru_ipa.py a partir da tônica (convenção do Wiktionary)",))
+    # formas de um lema (o KOReader sublinha na página as palavras do baralho em qualquer forma)
+    db.execute("CREATE INDEX IF NOT EXISTS ix_fl ON forms(lemma_key)")
     db.commit()
     print(f"IPA: {done} de {len(rows)} formas ({100 * done / len(rows):.1f}%)")
 
