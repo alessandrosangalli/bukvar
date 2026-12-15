@@ -381,7 +381,7 @@ verbo. Aceitável (o popup mostra as duas análises); se incomodar, sublinhar co
 - **Dicionário**: `tools/add_ipa.py` (último passo do build) e `tools/build_dict_app.py` criam o índice `ix_fl`. O
   plugin vê se ele existe; sem ele (o `bukvar-dict.sqlite` do Release `dicionario-v2` de antes), cai na busca palavra
   por palavra com cache. Não muda `meta.version`: o arquivo antigo continua válido e o atualizador não força download.
-  **Falta subir o arquivo novo para o Release.**
+  Release `dicionario-v2` atualizado em 14/12/2026 com o índice (zip de 50 MB; 256 MB descompactado).
 - **Plugin**: as formas do baralho são carregadas na primeira página e recarregadas só para os lemas que mudaram
   quando o `bukvar.json` muda (salvar, revisar, sincronizar; o plugin compara data e tamanho do arquivo). Traço:
   pontilhado preto (nova/aprendendo), contínuo cinza (em revisão), nenhum (aprendida, intervalo ≥ 21 dias). No PDF o
