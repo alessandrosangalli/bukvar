@@ -389,11 +389,19 @@ verbo. Aceitável (o popup mostra as duas análises); se incomodar, sublinhar co
   "★ No seu baralho: em revisão · volta em 3 dias".
 - **Limitações conhecidas**: no PDF, a caixa da palavra inclui a pontuação grudada (o traço passa sob o ponto de
   `замке.`). A rolagem contínua tem código, mas não foi testada. A velocidade no Kindle não foi medida.
-- **PDF com refluxo (corrigido em 17/12/2026)**: no Kindle, num livro em PDF com o refluxo ligado, os traços caíam
-  encolhidos no canto de cima da tela, longe das palavras. O `getTextBoxes` dá as caixas da página original, e na tela
-  está a página refeita pelo k2pdfopt. Agora, com `text_wrap` ligado, cada palavra é levada para a página refeita por
-  `getPageBoxesFromPositions` (o mesmo caminho dos destaques do KOReader), e a chave do cache inclui as opções do
-  refluxo (fonte, margens...). Testado no KOReader de verdade (`spec/e2e-marks.sh`, com `spec/e2e/teste-livro.pdf`).
+- **PDF com refluxo (corrigido de novo em 17/12/2026, plugin v0.6.2)**: no Kindle, num livro em PDF com o refluxo ligado
+  e página por página, os traços caíam longe das palavras. O `getTextBoxes` dá as caixas da página original, e na tela
+  está a página refeita pelo k2pdfopt. A v0.6.1 levava cada palavra para a página refeita com
+  `getPageBoxesFromPositions` (o caminho dos destaques do KOReader), mas essa conversão é aproximada: num livro de
+  verdade, com a página refeita ocupando várias telas, o traço caía na palavra vizinha ou pegava a linha inteira. O
+  teste não pegou porque forçava o refluxo pela configuração global, o que deixava a tela fora de lugar e quase todas
+  as palavras "fora da tela", e só conferia uma palavra.
+  Agora (v0.6.2), para cada palavra do baralho o plugin leva o centro dela para a página refeita, pega as caixas de
+  palavra da tela mais perto dali (primeiro na mesma linha: a conversão erra na horizontal, quase nunca de linha) e
+  pergunta ao KOReader qual palavra do texto é cada uma (`getWordFromPosition`, o mesmo de um toque) até achar a mesma;
+  o traço fica na caixa da tela. Custo no PC: ~1 ms por consulta, ~0,1 s numa página A4 cheia com 57 palavras do
+  baralho (a página é varrida uma vez e guardada). O teste (`spec/e2e-marks.sh`) agora liga o refluxo pelo menu, fecha
+  e reabre o livro (`spec/e2e/teste-pagina.pdf`, uma página A4 cheia) e confere cada traço visível; a v0.6.1 falha nele.
 
 ## Referências
 
