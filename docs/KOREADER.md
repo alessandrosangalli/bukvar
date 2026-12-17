@@ -388,8 +388,12 @@ verbo. Aceitável (o popup mostra as duas análises); se incomodar, sublinhar co
   traço desce 2 px. Item de menu *Sublinhar palavras do baralho*, ligado por padrão. O popup ganhou a linha
   "★ No seu baralho: em revisão · volta em 3 dias".
 - **Limitações conhecidas**: no PDF, a caixa da palavra inclui a pontuação grudada (o traço passa sob o ponto de
-  `замке.`). A rolagem contínua e o PDF com refluxo têm código, mas não foram testados. A velocidade no Kindle não
-  foi medida.
+  `замке.`). A rolagem contínua tem código, mas não foi testada. A velocidade no Kindle não foi medida.
+- **PDF com refluxo (corrigido em 17/12/2026)**: no Kindle, num livro em PDF com o refluxo ligado, os traços caíam
+  encolhidos no canto de cima da tela, longe das palavras. O `getTextBoxes` dá as caixas da página original, e na tela
+  está a página refeita pelo k2pdfopt. Agora, com `text_wrap` ligado, cada palavra é levada para a página refeita por
+  `getPageBoxesFromPositions` (o mesmo caminho dos destaques do KOReader), e a chave do cache inclui as opções do
+  refluxo (fonte, margens...). Testado no KOReader de verdade (`spec/e2e-marks.sh`, com `spec/e2e/teste-livro.pdf`).
 
 ## Referências
 
