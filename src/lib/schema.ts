@@ -53,6 +53,8 @@ export const wordSchema = z.object({
   page: z.number().nullish(),
   created: z.number().catch(0),
   srs: srs,
+  /** marcado como true apenas pela IA ao revisar o baralho; o app só inicializa como false e preserva o valor */
+  aiReviewed: z.boolean().optional().catch(undefined),
   ...base,
 })
 

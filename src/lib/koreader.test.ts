@@ -17,7 +17,7 @@ describe('bukvar.json gravado no Kindle (plugin do KOReader)', () => {
     const w = d.words.k0ead0000001!
     expect(w).toMatchObject({
       lemma: 'сказать', form: 'сказал', stressed: 'сказа́ть', page: 7, created: 1797000000000,
-      sentence: 'Она сказала, что ещё не видела Москвы.',
+      sentence: 'Она сказала, что ещё не видела Москвы.', aiReviewed: false,
     })
     expect(w.srs).toMatchObject({ state: 'new', due: 0, reps: 0 })
     expect(w.sentencePt ?? null).toBeNull()

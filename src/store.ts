@@ -109,6 +109,7 @@ export const saveWord = (w: NewWord): { id: string; duplicate: boolean } => {
       page: w.page ?? null,
       created: now,
       srs: newSrs(),
+      aiReviewed: false,
       updated: now,
     }
   })
